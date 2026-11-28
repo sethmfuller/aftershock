@@ -5,7 +5,7 @@ Written for developers calling or changing the HTTP API (the web app is its only
 ## Overview
 
 | | |
-|---|---|
+| --- | --- |
 | Implementation | FastAPI, `backend/api.py` |
 | Run | `.venv/bin/uvicorn backend.api:app --port 8000` (from the project root) |
 | Base URL (dev) | `http://localhost:8000`; the web dev server proxies `/api` to it, so the browser uses `/api/...` on port 5173 |
@@ -18,7 +18,7 @@ Written for developers calling or changing the HTTP API (the web app is its only
 ## Endpoints at a glance
 
 | Method and path | What it does |
-|---|---|
+| --- | --- |
 | `GET /api/events` | List all curated events, newest first, with magnitude, a world trace and summary counts. Powers the left-hand list. |
 | `GET /api/events/{event_id}` | Everything for one event: headline fields, linked sources, and all 23 countries' moves, unusualness and daily traces. Powers the centre pane, map and tiles. |
 | `GET /api/events/{event_id}/countries/{code}` | One country's reaction to one event, plus company contributors and the cached explanation. Powers the right-hand panel. |
@@ -28,7 +28,7 @@ Written for developers calling or changing the HTTP API (the web app is its only
 **Event ids** are `e1` to `e6` (see the list endpoint). **Country codes** are the two-letter codes in the table below; the path parameter is case-insensitive (`jp` works).
 
 | Code | Country | Fund | Code | Country | Fund |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | US | United States | SPY | IN | India | INDA |
 | CA | Canada | EWC | CN | China | FXI |
 | MX | Mexico | EWW | KR | South Korea | EWY |
@@ -45,6 +45,7 @@ Written for developers calling or changing the HTTP API (the web app is its only
 **Windows.** Several fields are arrays of four values, always in this order, matching the `windows` array: index 0 `Event day`, 1 `+1 day`, 2 `+1 week`, 3 `+1 month`. They end 1, 2, 6 and 22 trading days after the last close before the event.
 
 **Units.**
+
 - `moves` are percent changes (`-1.89` means -1.89%) from the last close before the event.
 - `z` is unusualness: the move divided by the country's typical daily swing scaled by the square root of the window's days; `-4.1` means "4.1x a normal swing, down".
 - `vol` is the country's typical daily swing in percent (standard deviation of daily returns over the year before the event).
@@ -68,7 +69,7 @@ Lists the curated events, newest first (by `date`).
 **Response:** a JSON array. Each item:
 
 | Field | Type | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | `id` | string | Event id, such as `e1`. |
 | `date` | string | First trading day on which markets could react. |
 | `title` | string | Event title. |
@@ -111,7 +112,7 @@ Full detail for one event.
 **Response fields:**
 
 | Field | Type | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | `id`, `date`, `title`, `cat` | string | As in the list. |
 | `note` | string or null | A short factual note from the project (for example the timing caveat for Aug 5 2024). Not generated text. |
 | `sources` | array | Linked sources for the event, below. |
@@ -124,7 +125,7 @@ Full detail for one event.
 **`sources[]` items**
 
 | Field | Type | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | `outlet` | string | Publication or organisation. |
 | `title` | string | Headline. Some titles are reconstructed from URLs and need confirming. |
 | `url` | string | Link. |
@@ -136,7 +137,7 @@ Sources are event-level, not specific to a country.
 **`countries[]` items**
 
 | Field | Type | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | `code`, `name`, `etf` | string | Country code, name and the fund used. |
 | `vol` | number or null | Typical daily swing, percent. |
 | `moves` | array of 4 (number or null) | Percent moves for the four windows. |
@@ -193,7 +194,7 @@ One country's reaction to one event, with the pieces that depend on extra data.
 **Response fields**
 
 | Field | Type | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | `code`, `name`, `etf`, `vol`, `moves`, `z`, `trace` | | Same as one entry of `countries[]` above. |
 | `event` | object | `{id, date, title}` of the event. |
 | `contributors` | object | Company contributors, below. |
@@ -207,7 +208,7 @@ Two possible shapes, distinguished by `status`.
 When holdings and company prices exist for the country's fund (currently Japan, Korea and Taiwan):
 
 | Field | Type | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | `status` | `"ok"` | |
 | `by_window` | array of 4 arrays | For each window (same order as `moves`), up to five companies ranked by absolute contribution. |
 | `as_of` | string or null | Date of the holdings file. |
@@ -218,7 +219,7 @@ When holdings and company prices exist for the country's fund (currently Japan, 
 Each company in `by_window[i]`:
 
 | Field | Type | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | `ticker` | string | Ticker as published by the fund. |
 | `name` | string | Company name. |
 | `weight` | number | Percent of the fund. |
@@ -236,7 +237,7 @@ Otherwise (no holdings loaded, or holdings loaded without company prices):
 When a generated explanation exists, passed its checks, and was written from the current evidence:
 
 | Field | Type | Meaning |
-|---|---|---|
+| --- | --- | --- |
 | `status` | `"ok"` | |
 | `label` | string | `likely cause`, `possible cause` or `no clear cause`. |
 | `text` | string | Two to three sentences, restricted to the evidence. |
@@ -246,6 +247,7 @@ When a generated explanation exists, passed its checks, and was written from the
 | `detail` | string | Notice that an AI model wrote it from the evidence shown and that it can still be wrong. |
 
 Otherwise `{"status": "unavailable", "detail": "..."}`, where `detail` says why:
+
 - no explanation has been generated for this country yet;
 - the generated text failed its evidence checks, so it is not shown;
 - the evidence changed since it was written, so it needs regenerating.

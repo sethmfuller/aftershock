@@ -62,7 +62,7 @@ Two principles shape everything:
 ## 3. Components
 
 | Component | Where | Role |
-|---|---|---|
+| --- | --- | --- |
 | Price ingest | `scripts/fetch_history.py`, `backend/providers.py` | Downloads daily OHLC and adjusted close for the 23 country ETFs into SQLite. Re-runnable; fetches only what is new. |
 | Store | `backend/db.py`, `data/aftershock.db` | SQLite: prices, holdings, cached explanations, fetch log. |
 | Metrics | `backend/metrics.py` | Pure functions: window moves, normal volatility, unusualness, event magnitude, daily traces. No I/O. |
@@ -96,7 +96,7 @@ Two principles shape everything:
 Development runs two processes:
 
 | Process | Command | Port |
-|---|---|---|
+| --- | --- | --- |
 | API | `.venv/bin/uvicorn backend.api:app --port 8000` | 8000 |
 | Web | `cd web && npm run dev` | 5173, proxies `/api` to 8000 |
 
@@ -110,7 +110,7 @@ The API uses in-process `lru_cache` for computed events, price series and holdin
 ## 6. Key decisions and why
 
 | Decision | Reason |
-|---|---|
+| --- | --- |
 | US-listed ETFs represent countries | Free daily history that works for all 23 countries from one provider. Trade-off: US trading hours blur Asian and European timing (see section 8). |
 | Separate FastAPI service, SvelteKit front end | Matches the brief; keeps data, computation and secrets server-side; the front end can later add a WebSocket without redesign. |
 | SQLite | One writer (the scripts), read-mostly API, no ops burden. Replaceable behind `db.py`. |
@@ -138,7 +138,7 @@ The API uses in-process `lru_cache` for computed events, price series and holdin
 ## 9. Testing and quality gates
 
 | Layer | How |
-|---|---|
+| --- | --- |
 | Backend logic | `python -m unittest discover -s tests` (26 offline tests: metrics, provider parsing, API with a synthetic database, holdings parsing, explanation checks with a fake model client). |
 | Front end | `cd web && npm run check` (svelte-check, TypeScript strict) and `npm run build`. |
 | Data sanity | `scripts/check_events.py` prints each event's reaction table for comparison with what actually happened. |

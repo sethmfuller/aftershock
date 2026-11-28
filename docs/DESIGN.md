@@ -33,7 +33,7 @@ Limits: the endpoint is undocumented, has no SLA, and its terms may not permit r
 File: `backend/db.py`. SQLite at `data/aftershock.db` (override with the `AFTERSHOCK_DB` environment variable). `connect()` creates tables if missing and uses `sqlite3.Row`.
 
 | Table | Key | Columns and purpose |
-|---|---|---|
+| --- | --- | --- |
 | `prices` | (symbol, date) | `open, high, low, close, adj_close, volume`. Holds both country ETFs (symbol `EWJ`) and company stocks (symbol `7203.T`). Returns use `adj_close`. |
 | `holdings` | (etf, ticker) | `name, weight` (percent of fund), `exchange, yahoo_symbol, as_of, source`. `yahoo_symbol` is NULL when the exchange is unknown. |
 | `explanations` | (event_id, country) | `input_hash, model, status` (`ok` or `rejected`), `label, text, cited_sources` (JSON list), `problems` (JSON list), `created_at`. One row per event and country; regenerating replaces it. |
@@ -70,6 +70,7 @@ File: `backend/events.py`.
 `SOURCES` maps an event id to a list of `src(outlet, title, url, date=None)` entries, each with `checked: False`.
 
 Rules for sources:
+
 - URLs came from web search and have not been opened by a person; `checked` stays `False` until one has. The UI shows "not yet checked".
 - `date` is set only when the URL or search result stated it.
 - Some titles are reconstructed from URLs and need confirming against the real page.
@@ -107,6 +108,7 @@ File: `backend/explain.py`; script `scripts/generate_explanations.py`.
 **Request.** `client.messages.create` with model `claude-opus-5-5` by default (`--model` overrides), `max_tokens=2000`, the system prompt, one user message holding the evidence, and `output_config.format` set to a JSON schema: `label` (enum of the three labels), `text`, `cited_sources` (list of integers). Sampling parameters are not set.
 
 **Checks** (`validate`). The answer is accepted only if all of these hold, otherwise it is stored as `rejected` and never shown:
+
 - the label is one of the three;
 - the text is not empty;
 - every cited index is an integer within the source list;
@@ -139,7 +141,7 @@ Consequence of the caches: restart the API after changing prices or holdings. Ex
 ## 9. Scripts
 
 | Script | Purpose | Notes |
-|---|---|---|
+| --- | --- | --- |
 | `scripts/fetch_history.py` | Download ETF daily history | Default start 2019-01-01 (covers 2020 events plus a volatility lookback). Fetches from five days before the last stored date; `--full` refetches; 0.6s pause between symbols. Safe to re-run. |
 | `scripts/check_events.py` | Print the reaction table per event | Used to sanity-check the numbers against what happened. |
 | `scripts/import_holdings.py` | Load holdings; fetch company prices | See section 6. |
@@ -157,7 +159,7 @@ Stack: SvelteKit 3, Svelte 5 (runes), TypeScript strict, `adapter-static` with a
 ### Components (`src/lib/components`)
 
 | Component | Role |
-|---|---|
+| --- | --- |
 | `EventList.svelte` | Left pane: category chips, event cards with date, serif title, magnitude badge, mirrored envelope trace, "N of 23 fell · most unusual fall XX". |
 | `EventCenter.svelte` | Centre pane: headline and note, three KPIs, world trace with window markers, window and view and measure controls, map or tiles, legend, method note. |
 | `WorldMap.svelte` | The map (below). |
@@ -199,7 +201,7 @@ From `aftershock-mock.dc.html` and the brief. Flat design on a gray base: page `
 ## 12. Testing
 
 | File | Covers |
-|---|---|
+| --- | --- |
 | `tests/test_backend.py` | Window moves (base is the close before the event), unusualness, `sqrt` window scaling, insufficient history giving `None`, magnitude and labels; idempotent upserts; incremental fetch and failure handling with a fake provider; Yahoo parsing (null closes, timezone offset, error payload). `daily_trace` and `world_trace` have no direct unit tests; they are exercised only through the API test. |
 | `tests/test_api.py` | Endpoints against a synthetic database: list ordering, event shape, sources present and unchecked, contributors `ok` and `unavailable`, 404s. |
 | `tests/test_holdings.py` | iShares CSV and `.xls` parsing, symbol mapping, bad file, contribution ranking, skipping holdings with no prices. |
@@ -210,7 +212,7 @@ All tests run offline with no API key. Front end: `npm run check` and `npm run b
 ## 13. Limitations by piece
 
 | Piece | Limitation |
-|---|---|
+| --- | --- |
 | Symbols | ETFs trade in US hours; Asian and European reactions can be a day late or early. |
 | Provider | Unofficial endpoint; licensing unresolved. |
 | Metrics | `sqrt(k)` scaling assumes independent daily moves; volatility uses a trailing year before the event, so a calm prior year inflates `z`. |
