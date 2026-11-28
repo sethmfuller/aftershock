@@ -35,7 +35,7 @@ Deep links for testing: `/?event=e1&sel=JP&zoom=1&view=tiles&win=1&mode=raw`.
 
 ## Cloud data (Firestore)
 
-The cloud copy of the data is Firestore in project `aftershock-8ada2`. Every script that takes `--db`, and the API and export through `AFTERSHOCK_DB`, accepts `firestore://aftershock-8ada2` in place of a file path.
+The cloud copy of the data is Firestore in project `aftershock-8ada2`. Every script that takes `--db`, and the API and export through `AFTERSHOCK_DB` (which is also the default for the `--db` options), accepts `firestore://aftershock-8ada2` in place of a file path.
 
 One-time setup (you):
 

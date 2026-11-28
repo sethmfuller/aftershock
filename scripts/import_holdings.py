@@ -26,7 +26,7 @@ def main(argv=None):
     ap.add_argument("--fetch-prices", action="store_true")
     ap.add_argument("--top", type=int, default=10)
     ap.add_argument("--start", default="2019-01-01")
-    ap.add_argument("--db", default=str(db.DEFAULT_DB))
+    ap.add_argument("--db", default=db.default_target(), help="SQLite path or firestore://PROJECT_ID (default: $AFTERSHOCK_DB or data/aftershock.db)")
     a = ap.parse_args(argv)
     conn = db.connect(a.db)
     if a.csv:

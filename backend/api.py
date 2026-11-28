@@ -23,7 +23,7 @@ app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173"], allo
 
 
 def _db_path():
-    return os.environ.get("AFTERSHOCK_DB", str(db.DEFAULT_DB))
+    return db.default_target()
 
 
 @lru_cache(maxsize=1)

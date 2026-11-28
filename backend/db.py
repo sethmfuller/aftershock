@@ -66,6 +66,13 @@ def now_utc():
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def default_target():
+    """Where scripts and the API read and write unless told otherwise: the AFTERSHOCK_DB environment
+    variable (a SQLite path or firestore://PROJECT_ID) or the local file."""
+    import os
+    return os.environ.get("AFTERSHOCK_DB") or str(DEFAULT_DB)
+
+
 def connect(target=DEFAULT_DB):
     """A SQLite file path (or ":memory:"), or "firestore://PROJECT_ID" for the cloud database."""
     if str(target).startswith(FIRESTORE_PREFIX):

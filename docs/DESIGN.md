@@ -30,7 +30,7 @@ Limits: the endpoint is undocumented, has no SLA, and its terms may not permit r
 
 ## 3. Storage
 
-Files: `backend/db.py`, `backend/firestore_store.py`. Two stores with the same methods; `db.connect(target)` returns one and the `db` module functions (`upsert_prices`, `closes`, ...) delegate to it. The target is a SQLite file path or `:memory:` (default `data/aftershock.db`), or `firestore://PROJECT_ID` for the cloud database. The `AFTERSHOCK_DB` environment variable (API, export, explanation script) and the `--db` option (other scripts) take either form. Tests and offline work use SQLite; the cloud copy (Firestore, project `aftershock-8ada2`) is what CI reads and writes.
+Files: `backend/db.py`, `backend/firestore_store.py`. Two stores with the same methods; `db.connect(target)` returns one and the `db` module functions (`upsert_prices`, `closes`, ...) delegate to it. The target is a SQLite file path or `:memory:` (default `data/aftershock.db`), or `firestore://PROJECT_ID` for the cloud database. `db.default_target()` is the default everywhere (the API, the export, the explanation script and the `--db` option of the other scripts): the `AFTERSHOCK_DB` environment variable, else the local file. `migrate_to_firestore.py --source` is the exception and always defaults to the local file. (A script that ignored the variable once let CI fetch into a throwaway local file instead of Firestore.) Tests and offline work use SQLite; the cloud copy (Firestore, project `aftershock-8ada2`) is what CI reads and writes.
 
 ### SQLite tables
 
@@ -221,7 +221,7 @@ From `aftershock-mock.dc.html` and the brief. Flat design on a gray base: page `
 
 | File | Covers |
 | --- | --- |
-| `tests/test_backend.py` | Window moves (base is the close before the event), unusualness, `sqrt` window scaling, insufficient history giving `None`, magnitude and labels; idempotent upserts; incremental fetch and failure handling with a fake provider; Yahoo parsing (null closes, timezone offset, error payload). `daily_trace` and `world_trace` have no direct unit tests; they are exercised only through the API test. |
+| `tests/test_backend.py` | `AFTERSHOCK_DB` is the default target for scripts. Window moves (base is the close before the event), unusualness, `sqrt` window scaling, insufficient history giving `None`, magnitude and labels; idempotent upserts; incremental fetch and failure handling with a fake provider; Yahoo parsing (null closes, timezone offset, error payload). `daily_trace` and `world_trace` have no direct unit tests; they are exercised only through the API test. |
 | `tests/test_api.py` | Endpoints against a synthetic database: list ordering, event shape, sources present and checked, contributors `ok` and `unavailable`, 404s. Static export: files equal the API responses; `--no-holdings` gives `hidden` contributors and hides an explanation written from contributor evidence. |
 | `tests/test_firestore_store.py` | The Firestore store against an in-memory fake client: price merge, sort and overwrite, one document per symbol with only two arrays, holdings replace and order, explanation round trip, fetch log, and the migration copying everything. The real Firestore is not exercised by tests. |
 | `tests/test_holdings.py` | iShares CSV and `.xls` parsing, symbol mapping, bad file, contribution ranking, skipping holdings with no prices. |

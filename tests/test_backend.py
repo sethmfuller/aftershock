@@ -125,5 +125,27 @@ class YahooParseTests(unittest.TestCase):
             YahooChartProvider.parse({"chart": {"error": {"code": "Not Found"}, "result": None}})
 
 
+class DefaultTargetTest(unittest.TestCase):
+    def test_env_overrides_default_for_scripts(self):
+        import os
+        from scripts import fetch_history
+        old = os.environ.pop("AFTERSHOCK_DB", None)
+        try:
+            self.assertEqual(db.default_target(), str(db.DEFAULT_DB))
+            os.environ["AFTERSHOCK_DB"] = "firestore://p"
+            self.assertEqual(db.default_target(), "firestore://p")
+            ran, real_run = [], fetch_history.run
+            fetch_history.run = lambda symbols, start, end, db_path, *a, **k: ran.append(db_path) or []
+            try:
+                fetch_history.main(["--symbols", "X"])
+            finally:
+                fetch_history.run = real_run
+            self.assertEqual(ran, ["firestore://p"])
+        finally:
+            os.environ.pop("AFTERSHOCK_DB", None)
+            if old is not None:
+                os.environ["AFTERSHOCK_DB"] = old
+
+
 if __name__ == "__main__":
     unittest.main()

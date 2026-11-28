@@ -20,7 +20,7 @@ Clarified decisions:
 - FastAPI server (3 read-only endpoints) and SvelteKit app (list, map, tiles, country panel).
 - Holdings and contributions for Japan, Korea, Taiwan and the United States only.
 - AI explanation pipeline with code checks. Built and tested with a fake client. Nothing generated yet.
-- 41 offline tests; svelte-check clean.
+- 42 offline tests; svelte-check clean.
 - Static export, static-mode front end build and Firebase config (previewed, not live).
 - Firestore store, migration script and GitHub Actions workflow (Firestore store verified against the real database; the workflow has not run yet).
 

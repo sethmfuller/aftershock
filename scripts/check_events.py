@@ -16,7 +16,7 @@ from backend.symbols import COUNTRIES  # noqa: E402
 
 def main(argv=None):
     ap = argparse.ArgumentParser()
-    ap.add_argument("--db", default=str(db.DEFAULT_DB))
+    ap.add_argument("--db", default=db.default_target(), help="SQLite path or firestore://PROJECT_ID (default: $AFTERSHOCK_DB or data/aftershock.db)")
     args = ap.parse_args(argv)
     conn = db.connect(args.db)
     series = {code: db.closes(conn, etf) for code, _, etf in COUNTRIES}

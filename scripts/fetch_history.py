@@ -52,7 +52,7 @@ def main(argv=None):
     ap.add_argument("--symbols", nargs="*", default=ALL_ETFS)
     ap.add_argument("--start", default="2019-01-01", help="YYYY-MM-DD (default covers the 2020 events plus a volatility lookback)")
     ap.add_argument("--end", default=None, help="YYYY-MM-DD (default today)")
-    ap.add_argument("--db", default=str(db.DEFAULT_DB))
+    ap.add_argument("--db", default=db.default_target(), help="SQLite path or firestore://PROJECT_ID (default: $AFTERSHOCK_DB or data/aftershock.db)")
     ap.add_argument("--full", action="store_true", help="refetch the whole range")
     args = ap.parse_args(argv)
     end = date.fromisoformat(args.end) if args.end else date.today()
