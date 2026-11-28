@@ -1,5 +1,7 @@
 <script lang="ts">
   import type { CountryDetail, CountryReaction, EventDetail } from '$lib/types';
+  import { TIPS } from '$lib/tips';
+  import Tip from './Tip.svelte';
   import { metricText, pct1, pct2, signedLine, toneFor, type Mode } from '$lib/format';
 
   let { event, country, detail, win, mode }: {
@@ -22,14 +24,14 @@
   <div class="top">
     <div>
       <h2>{country.name}</h2>
-      <div class="label">Tracked through {country.etf}</div>
+      <div class="label"><Tip text={TIPS.etf}>Tracked through {country.etf}</Tip></div>
     </div>
     <div class="move" style:color={toneFor(move)}>{move == null ? 'n/a' : pct2(move)}</div>
   </div>
 
   <div class="box">
-    <div class="rowb"><span class="label">How unusual</span><span class="mono" style:color={zColor}>{z == null ? '' : zLabel}</span></div>
-    <div class="zbig" style:color={zColor}>{z == null ? 'n/a' : zAbs.toFixed(1) + 'x'} <small>a normal swing</small></div>
+    <div class="rowb"><span class="label"><Tip text={TIPS.howUnusual}>How unusual</Tip></span><span class="mono" style:color={zColor}>{z == null ? '' : zLabel}</span></div>
+    <div class="zbig" style:color={zColor}>{z == null ? 'n/a' : zAbs.toFixed(1) + 'x'} <small><Tip text={TIPS.normalSwing}>a normal swing</Tip></small></div>
     <div class="gauge"><div class="needle" style:left="{Math.min(zAbs / 4, 1) * 100}%" style:background={zColor}></div></div>
     <div class="ticks"><span>0</span><span>1x</span><span>2x</span><span>3x</span><span>4x+</span></div>
     {#if country.vol}
@@ -38,7 +40,7 @@
   </div>
 
   <div>
-    <div class="label mb">Reaction over time</div>
+    <div class="label mb"><Tip text={TIPS.reaction}>Reaction over time</Tip></div>
     <div class="spark">
       <svg viewBox="0 0 300 70" preserveAspectRatio="none" role="img" aria-label="Daily size of move around the event, relative to normal">
         <line x1="0" y1="35" x2="300" y2="35" stroke="#3A3D44" vector-effect="non-scaling-stroke" />
@@ -60,7 +62,7 @@
 
   <div class="sec">
     <div class="rowb">
-      <span class="label">Why it moved</span>
+      <span class="label"><Tip text={TIPS.why}>Why it moved</Tip></span>
       <span class="chip">{expl?.status === 'ok' ? expl.label : 'Not available'}</span>
     </div>
     {#if expl?.status === 'ok'}
@@ -75,7 +77,7 @@
   </div>
 
   <div class="sec">
-    <div class="label mb">Biggest contributors</div>
+    <div class="label mb"><Tip text={TIPS.contributors}>Biggest contributors</Tip></div>
     {#if contrib?.status === 'ok' && items.length}
       {#each items as it}
         <div class="player">

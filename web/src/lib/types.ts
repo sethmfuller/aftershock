@@ -4,7 +4,7 @@ export interface EventSummary {
   id: string; date: string; title: string; cat: string;
   magnitude: number | null; level: string | null;
   world_trace: WorldPoint[];
-  fell: number; countries: number; worst: { code: string; z: number } | null;
+  fell: number; countries: number; largest_fall: { code: string; move: number } | null;
 }
 export interface CountryReaction {
   code: string; name: string; etf: string; vol: number | null;

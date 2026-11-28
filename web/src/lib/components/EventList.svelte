@@ -1,6 +1,8 @@
 <script lang="ts">
   import type { EventSummary } from '$lib/types';
-  import { envelopePoints, longDate, magColor } from '$lib/format';
+  import { envelopePoints, longDate, magColor, pct1 } from '$lib/format';
+  import { TIPS } from '$lib/tips';
+  import Tip from './Tip.svelte';
 
   let { events, selected, onpick }: { events: EventSummary[]; selected: string; onpick: (id: string) => void } = $props();
   const cats = ['All', 'Markets', 'Policy', 'Shocks'];
@@ -21,15 +23,17 @@
         <span class="meta"><span>{longDate(e.date)}</span><span>{e.cat}</span></span>
         <span class="row">
           <span class="title">{e.title}</span>
-          <span class="mag" style:background={magColor(e.level)}>
-            <span class="magl">MAG</span><span class="magv">{e.magnitude == null ? 'n/a' : e.magnitude.toFixed(1)}</span>
-          </span>
+          <Tip text={TIPS.magnitude}>
+            <span class="mag" style:background={magColor(e.level)}>
+              <span class="magl">MAG</span><span class="magv">{e.magnitude == null ? 'n/a' : e.magnitude.toFixed(1)}</span>
+            </span>
+          </Tip>
         </span>
         <svg viewBox="0 0 120 24" preserveAspectRatio="none" aria-hidden="true">
           <polygon points={envelopePoints(e.world_trace, 120, 24, 4)} fill="#FF6B74" fill-opacity="0.35" stroke="#FF6B74" stroke-width="1" vector-effect="non-scaling-stroke" />
         </svg>
         <span class="foot">
-          {e.fell} of {e.countries} fell{#if e.worst}{' · most unusual fall ' + e.worst.code + ' ' + e.worst.z.toFixed(1) + 'x'}{/if}
+          <Tip text={TIPS.fellList}>{e.fell} of {e.countries} fell</Tip>{#if e.largest_fall}{' · '}<Tip text={TIPS.largestFall}>largest fall {e.largest_fall.code} {pct1(e.largest_fall.move)}</Tip>{/if}
         </span>
       </button>
     {/each}

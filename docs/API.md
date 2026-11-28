@@ -56,7 +56,7 @@ Written for developers calling or changing the HTTP API (the web app is its only
 
 **Honest empty states.** Pieces that are not available are returned as an object with `status: "unavailable"` and a human-readable `detail`, not as an error and not as placeholder data.
 
-**Errors.** Unknown event or country returns HTTP 404 with `{"detail": "unknown event"}` or `{"detail": "unknown country"}`. There are no other application-level errors. With an empty or missing price database the server does not fail: the list returns events with `magnitude: null`, `countries: 0` and `worst: null`, the event detail has an empty `countries` array, and every country request returns 404 `unknown country`. Check `countries` in the list before assuming data is loaded.
+**Errors.** Unknown event or country returns HTTP 404 with `{"detail": "unknown event"}` or `{"detail": "unknown country"}`. There are no other application-level errors. With an empty or missing price database the server does not fail: the list returns events with `magnitude: null`, `countries: 0` and `largest_fall: null`, the event detail has an empty `countries` array, and every country request returns 404 `unknown country`. Check `countries` in the list before assuming data is loaded.
 
 **Caching.** Computed events, price series and holdings are cached in the server process, so restart the API after changing prices or importing holdings. Explanations are read from the database on every request and appear without a restart.
 
@@ -79,7 +79,7 @@ Lists the curated events, newest first (by `date`).
 | `world_trace` | array | 41 points `{offset, z}`, from offset -10 to +30 trading days around the event. `z` is the mean of the absolute daily unusualness across countries (always positive). Offset 0 is the event day. |
 | `fell` | integer | Number of countries with a negative event-day move. |
 | `countries` | integer | Number of countries with an event-day value (usually 23). |
-| `worst` | object or null | `{code, z}`: the country with the most negative event-day `z`. |
+| `largest_fall` | object or null | `{code, move}`: the country with the most negative event-day percent move. `null` if no country fell. |
 
 **Example** (abbreviated; real values vary with the data):
 
@@ -95,7 +95,7 @@ Lists the curated events, newest first (by `date`).
     "world_trace": [{ "offset": -10, "z": 0.68 }, "... 40 more points"],
     "fell": 20,
     "countries": 23,
-    "worst": { "code": "US", "z": -5.6 }
+    "largest_fall": { "code": "TW", "move": -5.01 }
   },
   "..."
 ]

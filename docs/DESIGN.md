@@ -134,7 +134,7 @@ File: `backend/api.py`. Details of each endpoint are in [API.md](API.md); this s
 - **Explanations.** `_explanation` reads SQLite on each request and returns `ok` or `unavailable` with a reason (missing, rejected, or stale).
 - **Errors.** Unknown event or country gives HTTP 404 with `{"detail": "..."}`.
 - **CORS.** Only `http://localhost:5173`, GET only.
-- **Event list extras.** `fell` (countries with a negative event-day move), `countries` (count with a value) and `worst` (the most negative event-day `z`) are computed in `list_events`.
+- **Event list extras.** `fell` (countries with a negative event-day move), `countries` (count with a value) and `largest_fall` (the country with the most negative event-day percent move, or null if none fell) are computed in `list_events`.
 
 Consequence of the caches: restart the API after changing prices or holdings. Explanations do not need a restart.
 
@@ -154,13 +154,15 @@ Stack: SvelteKit 3, Svelte 5 (runes), TypeScript strict, `adapter-static` with a
 
 ### State and data flow
 
-`routes/+page.svelte` owns all state: `events`, `eventId`, `detail`, `countryDetail`, `win` (0 to 3), `mode` (`z` or `raw`), `view` (`map` or `tiles`), `selected` (default `JP`), `zoomed`. On mount it loads the list, then the first event. An `$effect` fetches the selected country's detail whenever the event or country changes. Optional deep links: `?event=e1&sel=JP&zoom=1&view=tiles&win=1&mode=raw`.
+`routes/+page.svelte` owns all state: `events`, `eventId`, `detail`, `countryDetail`, `win` (0 to 3), `mode` (`z` or `raw`), `view` (`map` or `tiles`), `selected` (default `JP`), `zoomed`. On mount it loads the list, then the first event. An `$effect` fetches the selected country's detail whenever the event or country changes. Optional deep links: `?event=e1&sel=JP&zoom=1&view=tiles&win=1&mode=raw`. The header has a square "?" button (right of the data tag; on screens under 600px the tag and button sit on their own full-width row) that toggles help tips; pressing `?` anywhere outside a text field does the same. The button has its own always-on tip saying what it does and the current state. State is in `lib/prefs.svelte.ts`: default on, except off when the system asks for reduced motion and nothing is saved; a saved choice always wins; remembered in the browser's localStorage under `aftershock.helpTips`, read on mount; storage failures are ignored). When off, `Tip` shows no popover and drops its dotted underline, help cursor and extra tab stop.
 
 ### Components (`src/lib/components`)
 
 | Component | Role |
 | --- | --- |
-| `EventList.svelte` | Left pane: category chips, event cards with date, serif title, magnitude badge, mirrored envelope trace, "N of 23 fell · most unusual fall XX". |
+| `EventList.svelte` | Left pane: category chips, event cards with date, serif title, magnitude badge, mirrored envelope trace, "N of 23 fell · largest fall XX -N.N%". |
+| `Tip.svelte` | Respects the header toggle. Hover, keyboard-focus and tap tip (260px popover, fixed position so scrolling panes do not clip it, hides on scroll or Escape). Wraps a label or button; `focusable={false}` when the child is already focusable. |
+| `lib/tips.ts` | The tip wording, one entry per label (magnitude, fell, largest fall, normal swing, windows, measure modes, how unusual, reaction over time, why it moved, contributors, ETF). Update it with the formulas in section 4. |
 | `EventCenter.svelte` | Centre pane: headline and note, three KPIs, world trace with window markers, window and view and measure controls, map or tiles, legend, method note. |
 | `WorldMap.svelte` | The map (below). |
 | `TileGrid.svelte` | 14-column tile grid, positions from `layout.ts`. |

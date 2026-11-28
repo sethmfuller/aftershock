@@ -3,8 +3,10 @@
   import { getCountry, getEvent, listEvents } from '$lib/api';
   import type { CountryDetail, EventDetail, EventSummary } from '$lib/types';
   import type { Mode } from '$lib/format';
+  import { prefs } from '$lib/prefs.svelte';
   import EventList from '$lib/components/EventList.svelte';
   import EventCenter from '$lib/components/EventCenter.svelte';
+  import Tip from '$lib/components/Tip.svelte';
   import CountryPanel from '$lib/components/CountryPanel.svelte';
 
   let events = $state<EventSummary[]>([]);
@@ -18,6 +20,16 @@
   let zoomed = $state(false);
   let countryDetail = $state<CountryDetail | null>(null);
 
+  const toggleTips = () => prefs.setHelpTips(!prefs.helpTips);
+
+  // "?" toggles the tips, unless the person is typing or using a modifier key.
+  function onkey(e: KeyboardEvent) {
+    if (e.key !== '?' || e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target as HTMLElement | null;
+    if (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))) return;
+    toggleTips();
+  }
+
   async function load(id: string) {
     eventId = id;
     try {
@@ -28,6 +40,7 @@
   }
 
   onMount(async () => {
+    prefs.load();
     try {
       events = await listEvents();
       // Optional deep links, e.g. ?event=e1&sel=JP&zoom=1&view=tiles&win=1&mode=raw
@@ -55,6 +68,7 @@
   const country = $derived(detail?.countries.find((c) => c.code === selected) ?? detail?.countries[0]);
 </script>
 
+<svelte:window onkeydown={onkey} />
 <svelte:head><title>Aftershock</title></svelte:head>
 
 <div class="page">
@@ -68,7 +82,12 @@
         <div class="label sub">How the world's markets react</div>
       </div>
     </div>
-    <span class="tag">Daily history · US-listed country ETFs</span>
+    <div class="right">
+      <span class="tag">Daily history · US-listed country ETFs</span>
+      <Tip always focusable={false} text={`Help tips are ${prefs.helpTips ? 'on' : 'off'}. When on, hovering a dotted label explains what it shows and how it is calculated. Click or press ? to turn them ${prefs.helpTips ? 'off' : 'on'}.`}>
+        <button class="seg help" aria-label="Help tips" aria-pressed={prefs.helpTips} onclick={toggleTips}>?</button>
+      </Tip>
+    </div>
   </header>
 
   {#if error}
@@ -95,6 +114,9 @@
   .brand { display: flex; align-items: center; gap: 12px; }
   h1 { margin: 0; font-weight: 800; font-size: 26px; letter-spacing: -0.03em; line-height: 1; text-transform: uppercase; }
   .sub { margin-top: 4px; }
+  .right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  @media (max-width: 600px) { .right { width: 100%; justify-content: space-between; } }
+  .help { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; min-height: 0; padding: 0; text-align: center; line-height: 1; font-weight: 800; font-size: 14px; }
   .tag { padding: 6px 12px; border: 1px solid var(--outline); border-radius: 4px; font-family: var(--mono); font-size: 11px; color: var(--soft); }
   .cols { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; }
   @media (min-width: 1000px) {

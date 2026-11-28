@@ -43,6 +43,11 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(r.status_code, 200)
         self.assertEqual(len(r.json()), 8)
         self.assertGreater(r.json()[0]["date"], r.json()[-1]["date"])
+        for e in r.json():
+            lf = e["largest_fall"]
+            self.assertEqual(lf is None, e["fell"] == 0)
+            if lf:
+                self.assertLess(lf["move"], 0)
 
     def test_event_detail(self):
         r = self.client.get("/api/events/e1").json()

@@ -133,11 +133,12 @@ def list_events():
     for ev in sorted(EVENTS, key=lambda e: e["date"], reverse=True):
         full = _compute(ev["id"])
         item = {k: full[k] for k in ("id", "date", "title", "cat", "magnitude", "level", "world_trace")}
-        day0 = [(c["code"], c["z"][0], c["moves"][0]) for c in full["countries"] if c["z"][0] is not None]
-        item["fell"] = sum(1 for _, _, m in day0 if m is not None and m < 0)
+        day0 = [(c["code"], c["moves"][0]) for c in full["countries"] if c["z"][0] is not None]
+        falls = [t for t in day0 if t[1] is not None and t[1] < 0]
+        item["fell"] = len(falls)
         item["countries"] = len(day0)
-        worst = min(day0, key=lambda t: t[1]) if day0 else None
-        item["worst"] = {"code": worst[0], "z": worst[1]} if worst else None
+        largest = min(falls, key=lambda t: t[1]) if falls else None
+        item["largest_fall"] = {"code": largest[0], "move": largest[1]} if largest else None
         out.append(item)
     return out
 

@@ -1,6 +1,8 @@
 <script lang="ts">
   import type { EventDetail } from '$lib/types';
   import { envelopePoints, longDate, magColor, metricText, toneFor, type Mode } from '$lib/format';
+  import { TIPS } from '$lib/tips';
+  import Tip from './Tip.svelte';
   import WorldMap from './WorldMap.svelte';
   import TileGrid from './TileGrid.svelte';
 
@@ -31,9 +33,9 @@
   <div>
     <div class="head">
       <span class="label">{longDate(event.date)}</span>
-      <span class="badge" style:background={magColor(event.level)}>
+      <Tip text={TIPS.magnitude}><span class="badge" style:background={magColor(event.level)}>
         MAGNITUDE {event.magnitude == null ? 'n/a' : event.magnitude.toFixed(1)}{#if event.level}{' · ' + event.level.toUpperCase()}{/if}
-      </span>
+      </span></Tip>
     </div>
     <h2>{event.title}</h2>
     {#if event.note}<p class="note">{event.note}</p>{/if}
@@ -41,11 +43,11 @@
 
   <div class="kpis">
     <div class="kpi">
-      <div class="label">Fell at this point</div>
+      <div class="label"><Tip text={TIPS.fell}>Fell at this point</Tip></div>
       <div class="big" style:color="var(--fell)">{fell} <small>of {n}</small></div>
     </div>
     <div class="kpi">
-      <div class="label">{mode === 'z' ? 'Most unusual move' : 'Biggest move'}</div>
+      <div class="label"><Tip text={TIPS.mostUnusual}>{mode === 'z' ? 'Most unusual move' : 'Biggest move'}</Tip></div>
       {#if top}
         <div class="big nowrap">
           {top.code}
@@ -54,13 +56,13 @@
       {/if}
     </div>
     <div class="kpi">
-      <div class="label">Up after one month</div>
+      <div class="label"><Tip text={TIPS.upAfterMonth}>Up after one month</Tip></div>
       <div class="big" style:color="var(--rose)">{upAfterMonth} <small>of {n}</small></div>
     </div>
   </div>
 
   <div class="trace">
-    <div class="tracehead label"><span>World aftershock</span><span>Average size of move across {n} countries (x normal swing)</span></div>
+    <div class="tracehead label"><span><Tip text={TIPS.worldAftershock}>World aftershock</Tip></span><span><Tip text={TIPS.normalSwing}>Average size of move across {n} countries (x normal swing)</Tip></span></div>
     <div class="plot">
       <svg viewBox="0 0 600 72" preserveAspectRatio="none" role="img" aria-label="Average size of market moves around the event">
         <line x1="0" y1="36" x2="600" y2="36" stroke="#3A3D44" vector-effect="non-scaling-stroke" />
@@ -77,7 +79,7 @@
   </div>
 
   <div class="controls">
-    <span class="label">Show reaction at</span>
+    <span class="label"><Tip text={TIPS.windows}>Show reaction at</Tip></span>
     {#each event.windows as w, i}
       <button class="seg blue" aria-pressed={i === win} onclick={() => onwin(i)}>{w}</button>
     {/each}
@@ -85,8 +87,8 @@
       <button class="seg" aria-pressed={view === 'map'} onclick={() => onview('map')}>World map</button>
       <button class="seg" aria-pressed={view === 'tiles'} onclick={() => onview('tiles')}>Tiles</button>
       <span class="label gap">Measure</span>
-      <button class="seg" aria-pressed={mode === 'z'} onclick={() => onmode('z')}>Vs normal</button>
-      <button class="seg" aria-pressed={mode === 'raw'} onclick={() => onmode('raw')}>% move</button>
+      <Tip text={TIPS.vsNormal} focusable={false}><button class="seg" aria-pressed={mode === 'z'} onclick={() => onmode('z')}>Vs normal</button></Tip>
+      <Tip text={TIPS.rawMove} focusable={false}><button class="seg" aria-pressed={mode === 'raw'} onclick={() => onmode('raw')}>% move</button></Tip>
     </span>
   </div>
 
