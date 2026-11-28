@@ -13,16 +13,21 @@ Read AFTERSHOCK_BRIEF.md first (product, design tokens, formulas, architecture, 
   - The tariff event is dated 2025-04-03 (first trading day after the Apr 2 announcement).
   - Finnhub free news covers about a year and is US only, so it cannot cover these events; GDELT article search is limited to about 3 months. Headlines are therefore curated per event by hand.
 - Decisions made: front end is SvelteKit 3 + TypeScript in web/ (config goes in vite.config.ts, with a `$lib` alias); backend is a separate FastAPI service that Vite proxies /api to; flat gray design with blue (rose) and red (fell), no orange; serif type only in the event list titles and the big event headline; US-listed country ETFs represent countries; v1 is the event explorer on daily history, live streaming is v2.
+- Direction set by the user (after v1): the app should become a public, live site, hosted free on GCP or Firebase, with the AI part running on a small model the user hosts (not a paid API). Nothing of this is built yet. Blockers: (1) licensing for public display of price data and iShares holdings; (2) "live" needs a server, a streaming data source and non-trivial hosting, which free tiers may not cover; (3) a small local model must be measured against the output checks before it replaces Claude. Clarified by the user: "live" means the site is online (not streaming prices), so streaming stays v2 and is out of scope for now; for the first public release company contributions are hidden until licensing is settled. Staged plan: static export + Firebase Hosting for the history explorer, a local-model path for explanations, then live mode as v2 once a data source with display rights is chosen.
 - Open items:
   - Every source in backend/events.py has `checked: False`: the URLs came from web search and nobody has opened them; some titles are rebuilt from URLs. A person must verify each link, title and date before launch. Stronger primary sources (central bank, FDIC, WHO, White House, HM Treasury) are still missing.
   - Every event date and summary needs verifying; events have short notes but no summaries.
   - Name "Aftershock" has not been checked for domain or trademark conflicts.
-  - Licensing before any public launch: Yahoo's endpoint is unofficial; the iShares holdings files say personal, non-commercial use and no redistribution; free data tiers are non-commercial.
+  - Licensing (now blocking the public launch): Yahoo's endpoint is unofficial; the iShares holdings files say personal, non-commercial use and no redistribution; free data tiers are non-commercial.
   - Company markers on the zoomed map are not built (no HQ coordinates or data source); the map says so.
   - `npm run dev` showed a blank page in headless Brave while the production build worked; confirm in a normal browser.
   - Layout nits: the "pts" label wraps in the narrow contributors list.
 
 ## Next steps, in order
+
+The full plan to a public site (stages, blockers, who does what) is in docs/PLAN.md; keep it in step with this list.
+
+0. Public release stage 1: static export (`scripts/export_static.py --no-holdings`), front end reading `/data/*.json`, Firebase Hosting config. Approved by the user; waiting on their Firebase project.
 
 1. User generates the first explanations (see Status), reads them, and verifies the event sources. Fix the prompt or checks based on what comes back.
 2. Load holdings for more countries (user downloads iShares files; start with the largest and the ones in events), then generate the rest of the explanations (about 138 paid calls for 6 events x 23 countries; get the user's go-ahead first).
