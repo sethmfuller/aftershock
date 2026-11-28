@@ -66,7 +66,7 @@ Two principles shape everything:
 | Price ingest | `scripts/fetch_history.py`, `backend/providers.py` | Downloads daily OHLC and adjusted close for the 23 country ETFs into SQLite. Re-runnable; fetches only what is new. |
 | Store | `backend/db.py`, `data/aftershock.db` | SQLite: prices, holdings, cached explanations, fetch log. |
 | Metrics | `backend/metrics.py` | Pure functions: window moves, normal volatility, unusualness, event magnitude, daily traces. No I/O. |
-| Curated content | `backend/events.py` | The six events, their notes and their linked sources. Code, not database, so it is reviewed in version control. |
+| Curated content | `backend/events.py` | The eight events, their notes and their linked sources. Code, not database, so it is reviewed in version control. |
 | Holdings and attribution | `backend/holdings.py`, `scripts/import_holdings.py` | Parses fund holdings files; computes contribution = weight x company move. |
 | Explanations | `backend/explain.py`, `scripts/generate_explanations.py` | Builds an evidence packet, calls the model once per country and event, validates the answer, caches it. |
 | API | `backend/api.py` | FastAPI read-only JSON endpoints; computes per-event results once and caches them. |

@@ -43,6 +43,15 @@ SOURCES = {
         src("RTHK", "Markets in turmoil as US closes Silicon Valley Bank", "https://news.rthk.hk/rthk/en/component/k2/1691461-20230311.htm", "2023-03-11"),
         src("Wikipedia", "Collapse of Silicon Valley Bank", "https://en.wikipedia.com/wiki/Silicon_Valley_Bank_collapse"),
     ],
+    "e7": [
+        src("CNBC", "Anthropic IPO takeaways: ANT debuts with $1.8 trillion market cap in landmark moment for AI", "https://www.cnbc.com/2026/11/19/anthropic-ipo-ant-live-updates.html", "2026-11-19"),
+        src("Yahoo Finance", "Everything you need to know ahead of Anthropic's IPO", "https://finance.yahoo.com/technology/ai/article/anthropic-ipo-what-we-know-143321078.html"),
+    ],
+    "e8": [
+        src("CNBC", "Jensen Huang reinstated as Nvidia CEO. Stock skyrockets 31%", "https://www.cnbc.com/2026/11/23/nvidia-jensen-huang-ceo.html", "2026-11-23"),
+        src("PBS NewsHour", "Nvidia board unanimously reinstates Jensen Huang as CEO and chairman", "https://www.pbs.org/newshour/nation/nvidia-board-unanimously-reinstates-jensen-huang-as-ceo-and-chairman"),
+        src("CBS News", "Nvidia reinstates Jensen Huang as CEO", "https://www.cbsnews.com/news/nvidia-reinstates-jensen-huang-ceo/"),
+    ],
 }
 
 EVENTS = [
@@ -54,6 +63,10 @@ EVENTS = [
      "note": "Taiwan and Korea show the most unusual moves on the day; Japan's US-listed ETF had already fallen on Jul 31 to Aug 2."},
     {"id": "e2", "date": "2025-04-03", "cat": "Policy",  "title": "US announces sweeping tariffs",
      "note": "Announced after the US close on 2025-04-02; the first trading reaction is 2025-04-03."},
+    {"id": "e8", "date": "2026-11-23", "cat": "Markets", "title": "Nvidia reinstates Jensen Huang as CEO",
+     "note": "Huang resigned on 2026-11-12; the board reinstated him on 2026-11-23. Nvidia's own shares rose about 31% that day. The country figures show how markets moved, not why."},
+    {"id": "e7", "date": "2026-11-19", "cat": "Markets", "title": "Anthropic shares begin trading on Nasdaq",
+     "note": "Priced on 2026-11-18; first trade on 2026-11-19 under the ticker ANT. The numbers show how markets moved around that day; they do not show that the listing caused the moves."},
 ]
 # Note: the tariffs were announced after the close on 2025-04-02, so the first
 # trading reaction is 2025-04-03. The mock used the announcement date; the real

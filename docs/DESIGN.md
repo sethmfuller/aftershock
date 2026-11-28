@@ -53,7 +53,7 @@ File: `backend/metrics.py`. Pure functions over sorted lists of `(date, adj_clos
 
 **Unusualness** (`unusualness`). `z = move / (vol x sqrt(k))`, where `k` is the window's trading-day offset (1, 2, 6, 22). Shown as "4.1x a normal swing"; sign is kept. Scaling by `sqrt(k)` assumes independent daily moves, which is a simplification for the longer windows.
 
-**Event magnitude** (`event_magnitude`). `min(9.9, 3.6 + 1.5 x mean(|z_event_day|))` over all countries with a value. `magnitude_label`: below 5 Minor, below 6 Moderate, below 7 Strong, below 8 Major, otherwise Great. Observed values for the six events: 4.6 to 9.8, with COVID at 9.8, close to the cap.
+**Event magnitude** (`event_magnitude`). `min(9.9, 3.6 + 1.5 x mean(|z_event_day|))` over all countries with a value. `magnitude_label`: below 5 Minor, below 6 Moderate, below 7 Strong, below 8 Major, otherwise Great. Observed values for the first six events: 4.6 to 9.8 (e7 is 5.7), with COVID at 9.8, close to the cap.
 
 **Daily trace** (`daily_trace(series, event_date, vol, before=10, after=30)`). For each trading day from 10 before to 30 after the event (41 points), returns `offset` (0 is the event day), `date`, `z` (that day's return divided by `vol`, signed) and `cum` (percent move since the pre-event close; 0 before the event). Returns an empty list if the event is outside the data.
 
@@ -65,7 +65,7 @@ File: `backend/metrics.py`. Pure functions over sorted lists of `(date, adj_clos
 
 File: `backend/events.py`.
 
-`EVENTS` is a list of dicts: `id`, `date` (first trading day the market could react, US calendar), `cat` (Markets, Policy or Shocks), `title`, and optional `note`. Current events: e1 2024-08-05 yen sell-off; e2 2025-04-03 US tariffs (announced after the close on 2025-04-02); e3 2022-09-23 UK mini-budget; e4 2022-02-24 Russia invades Ukraine; e5 2020-03-11 WHO calls COVID-19 a pandemic; e6 2023-03-10 SVB closed.
+`EVENTS` is a list of dicts: `id`, `date` (first trading day the market could react, US calendar), `cat` (Markets, Policy or Shocks), `title`, and optional `note`. Current events: e1 2024-08-05 yen sell-off; e2 2025-04-03 US tariffs (announced after the close on 2025-04-02); e3 2022-09-23 UK mini-budget; e4 2022-02-24 Russia invades Ukraine; e5 2020-03-11 WHO calls COVID-19 a pandemic; e6 2023-03-10 SVB closed; e7 2026-11-19 Anthropic shares begin trading on Nasdaq (priced 2026-11-18; the note says the numbers do not show the listing caused the moves); e8 2026-11-23 Nvidia reinstates Jensen Huang as CEO (first trading day after the Nov 12 resignation reversal, Nvidia up about 31% that day).
 
 `SOURCES` maps an event id to a list of `src(outlet, title, url, date=None)` entries, each with `checked: False`.
 
@@ -91,7 +91,7 @@ File: `backend/holdings.py`; script `scripts/import_holdings.py`.
 
 **Contribution** (`contributors(holdings, series_by_symbol, event_date, window, top=5)`). For each holding that has price history: `move` is the company's window move computed with the same `window_moves` as for ETFs, and `contribution = weight x move / 100`, in percentage points of the fund. Holdings without prices are left out, never estimated. Sorted by `|contribution|`, top five returned.
 
-**Pipeline.** `import_holdings.py ETF file --source "..."` replaces that ETF's holdings; `--fetch-prices --top N` downloads price history for the top N holdings that have a symbol, using `YahooChartProvider`. Currently loaded: EWJ (167 holdings), EWY (75), EWT (76), as of 2026-11-25, with prices for the top 10 of each (about 30%, 57% and 50% of fund weight).
+**Pipeline.** `import_holdings.py ETF file --source "..."` replaces that ETF's holdings; `--fetch-prices --top N` downloads price history for the top N holdings that have a symbol, using `YahooChartProvider`. Currently loaded: EWJ (167 holdings), EWY (75), EWT (76) and SPY (514, loaded from the iShares MSCI USA ETF file, since SPY represents the US), as of 2026-11-25, with prices for the top 10 of each (about 30%, 57%, 50% and 36% of fund weight). The weight column may be labelled `Weight (%)` or `Market Weight`.
 
 **Why the numbers do not sum to the ETF move.** The caveat string shown in the UI and API: company moves use home-exchange closes, which can be offset by a day from the US-listed ETF; weights are as of the file date, not the event date; local-currency moves are not converted to dollars. Example: for EWJ on 2024-08-05 the top five sum to about -2.7 points while the ETF moved -1.9%; for EWY and EWT they are close to the ETF moves.
 

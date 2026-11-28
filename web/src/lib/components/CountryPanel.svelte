@@ -107,6 +107,10 @@
 
 <style>
   .panel { flex: 0 1 310px; min-width: 0; background: var(--panel); border-radius: 4px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  @media (min-width: 1000px) {
+    .panel { overflow-y: auto; min-height: 0; }
+    .panel > :global(*) { flex-shrink: 0; }
+  }
   .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
   h2 { margin: 0 0 4px; font-weight: 800; font-size: 28px; letter-spacing: -0.03em; line-height: 1.1; }
   .move { font-family: var(--mono); font-weight: 500; font-size: 22px; }

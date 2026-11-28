@@ -55,7 +55,7 @@ Goal: AI text without a paid API, generated offline and exported as static data.
 
 Work (me): add a local-model option (Ollama on your Mac, 8 GB RAM) to `generate_explanations.py` using the same evidence packet and the same code checks. Run the same cases through Claude and the small model and compare how many pass the checks.
 
-Work (you): first run the real Claude path for e1 JP KR TW with `ANTHROPIC_API_KEY` set in your own shell (never in a file), and read the results. Ask before any large paid run (about 138 calls for all events and countries).
+Work (you): first run the real Claude path for e1 JP KR TW with `ANTHROPIC_API_KEY` set in your own shell (never in a file), and read the results. Ask before any large paid run (about 184 calls for all events and countries).
 
 Blocker: the small model must be measured against the output checks before it replaces Claude. If it fails too often, explanations stay Claude-generated offline or are left out of the public site.
 

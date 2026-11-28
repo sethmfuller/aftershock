@@ -7,7 +7,7 @@ Read AFTERSHOCK_BRIEF.md first (product, design tokens, formulas, architecture, 
 - Done and verified: price download (23 ETFs, daily, 2019 to now, from Yahoo's chart endpoint); metrics (volatility 0.7 to 2.9 percent a day, plausible); curated events; FastAPI server (backend/api.py); SvelteKit app in web/ with the world map (Natural Earth, precomputed paths, zoom), tile view and three panes; holdings importer and contributions; curated source links; evidence-only explanation generator. 26 offline Python tests pass, svelte-check is clean.
 - Built but has no data yet:
   - AI explanations: needs ANTHROPIC_API_KEY in the user's shell (never in a file). Nothing has been generated, and the real API call is untested (tests use a fake client). Run scripts/generate_explanations.py for e1 JP KR TW first and read the results before generating more. Fallbacks for refusals were not enabled.
-  - Contributors: only EWJ, EWY and EWT have holdings loaded (iShares .xls files the user downloaded; scripts/import_holdings.py). Prices cover the top 10 holdings of each. Other countries show an empty state.
+  - Contributors: only EWJ, EWY, EWT and SPY (US, from the iShares MSCI USA ETF file) have holdings loaded (iShares .xls files the user downloaded; scripts/import_holdings.py). Prices cover the top 10 holdings of each. Other countries show an empty state.
 - Findings to keep in mind:
   - US-listed ETFs trade in US hours, so Asian and European reactions can land a day late or early. Aug 5 2024 shows Taiwan and Korea as most unusual, not Japan; Japan's contributions do not add up to the EWJ move because company moves use Tokyo closes. Decision: keep the numbers, state the caveat in the UI (done), revisit with local index data in v2.
   - The tariff event is dated 2025-04-03 (first trading day after the Apr 2 announcement).
@@ -30,7 +30,7 @@ The full plan to a public site (stages, blockers, who does what) is in docs/PLAN
 0. Public release stage 1: static export (`scripts/export_static.py --no-holdings`), front end reading `/data/*.json`, Firebase Hosting config. Approved by the user; waiting on their Firebase project.
 
 1. User generates the first explanations (see Status), reads them, and verifies the event sources. Fix the prompt or checks based on what comes back.
-2. Load holdings for more countries (user downloads iShares files; start with the largest and the ones in events), then generate the rest of the explanations (about 138 paid calls for 6 events x 23 countries; get the user's go-ahead first).
+2. Load holdings for more countries (user downloads iShares files; start with the largest and the ones in events), then generate the rest of the explanations (about 184 paid calls for 8 events x 23 countries; get the user's go-ahead first).
 3. Company markers on the zoomed map: needs HQ coordinates for the contributors.
 4. Verify event dates and write verified summaries.
 5. v2: live mode, ripple animation, contagion order (needs market open times and ideally local index data).

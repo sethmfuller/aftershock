@@ -41,7 +41,7 @@ class ApiTest(unittest.TestCase):
     def test_events_list(self):
         r = self.client.get("/api/events")
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(len(r.json()), 6)
+        self.assertEqual(len(r.json()), 8)
         self.assertGreater(r.json()[0]["date"], r.json()[-1]["date"])
 
     def test_event_detail(self):

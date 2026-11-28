@@ -38,6 +38,11 @@
 
 <style>
   .panel { flex: 0 1 270px; min-width: 0; background: var(--panel); border-radius: 4px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  @media (min-width: 1000px) {
+    .panel { min-height: 0; overflow: hidden; }
+    .panel > :global(*) { flex-shrink: 0; }
+    .panel > .list { flex: 1 1 0; min-height: 0; overflow-y: auto; }
+  }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chips .seg { padding: 6px 10px; min-height: 32px; }
   .list { display: flex; flex-direction: column; gap: 8px; }

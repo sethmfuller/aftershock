@@ -25,7 +25,7 @@ Written for developers calling or changing the HTTP API (the web app is its only
 
 ## Conventions
 
-**Event ids** are `e1` to `e6` (see the list endpoint). **Country codes** are the two-letter codes in the table below; the path parameter is case-insensitive (`jp` works).
+**Event ids** are `e1` to `e8` (see the list endpoint). **Country codes** are the two-letter codes in the table below; the path parameter is case-insensitive (`jp` works).
 
 | Code | Country | Fund | Code | Country | Fund |
 | --- | --- | --- | --- | --- | --- |

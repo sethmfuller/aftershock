@@ -107,6 +107,10 @@
 
 <style>
   .panel { flex: 999 1 480px; min-width: 0; background: var(--panel); border-radius: 4px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  @media (min-width: 1000px) {
+    .panel { overflow-y: auto; min-height: 0; }
+    .panel > :global(*) { flex-shrink: 0; }
+  }
   .head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
   .badge { padding: 3px 8px; border-radius: 4px; font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; color: #fff; }
   h2 { margin: 4px 0 0; font-family: var(--serif); font-weight: 600; font-size: 36px; line-height: 1.08; letter-spacing: -0.01em; }

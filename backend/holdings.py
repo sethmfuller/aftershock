@@ -93,7 +93,10 @@ def parse_holdings_csv(text, source):
         raise ValueError("no header row with Ticker and Weight columns")
     reader = csv.DictReader(io.StringIO("\n".join(lines[start:])))
     cols = {k.strip().lower(): k for k in reader.fieldnames or []}
-    wkey = next(k for low, k in cols.items() if low.startswith("weight"))
+    wkey = next((k for low, k in cols.items() if low.startswith("weight")), None) \
+        or next((k for low, k in cols.items() if low in ("market weight", "notional weight")), None)
+    if wkey is None:
+        raise ValueError("no weight column (expected 'Weight (%)' or 'Market Weight')")
     rows, skipped = [], []
     for r in reader:
         ticker = (r.get(cols["ticker"]) or "").strip()

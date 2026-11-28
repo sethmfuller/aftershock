@@ -66,6 +66,12 @@ class SpreadsheetMLTest(unittest.TestCase):
         self.assertEqual(rows[0]["yahoo_symbol"], "7203.T")
         self.assertEqual(rows[0]["weight"], 4.2)
 
+    def test_market_weight_column(self):
+        csv_text = "Ticker,Name,Asset Class,Market Weight,Exchange\nAAPL,APPLE,Equity,8.44,NASDAQ\n"
+        rows, _, _ = holdings.parse_holdings_csv(csv_text, "test")
+        self.assertEqual(rows[0]["weight"], 8.44)
+        self.assertEqual(rows[0]["yahoo_symbol"], "AAPL")
+
 
 if __name__ == "__main__":
     unittest.main()

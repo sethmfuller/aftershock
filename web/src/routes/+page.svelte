@@ -97,4 +97,8 @@
   .sub { margin-top: 4px; }
   .tag { padding: 6px 12px; border: 1px solid var(--outline); border-radius: 4px; font-family: var(--mono); font-size: 11px; color: var(--soft); }
   .cols { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; }
+  @media (min-width: 1000px) {
+    .page { height: 100vh; overflow: hidden; }
+    .cols { flex: 1; min-height: 0; flex-wrap: nowrap; }
+  }
 </style>
