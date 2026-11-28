@@ -1,62 +1,24 @@
 # Aftershock
 
-See AFTERSHOCK_BRIEF.md for the product and plan, and aftershock-mock.dc.html for the visual reference.
+Aftershock shows how the world's stock markets reacted to major world events. Pick an event, such as the COVID-19 pandemic declaration, Russia's invasion of Ukraine or the 2024 yen sell-off, and see how 23 countries' markets moved on the day and over the following day, week and month.
 
-## Step 1: price history (this is done, run it on your Mac)
+## What it shows
 
-    python3 scripts/fetch_history.py        # downloads daily history for the 23 ETFs into data/aftershock.db
-    python3 scripts/check_events.py         # prints the computed reaction table for each curated event
-    python3 -m unittest discover -s tests   # offline tests, no network needed
+- **Events** with an earthquake-style magnitude: how unusual the day was across all 23 markets, on average.
+- **A world map or tile grid** coloured by each country's move, either as a raw percent change or as how unusual it was compared with that country's normal daily swing.
+- **A world "aftershock" trace**: the average size of the moves in the days around the event.
+- **A country panel** with the move, a gauge of how unusual it was, the reaction over time, the companies that contributed most (where holdings data is loaded), an AI-written note on why it may have moved, and the news sources for the event.
 
-No third-party packages are needed (standard library only). The default source is Yahoo's
-unofficial chart endpoint: fine for development, not for a public launch.
+## How it works
 
-## Steps 2 and 3: API and web app
+Each country is represented by a US-listed country ETF (for example EWJ for Japan), using daily prices from 2019 onward. A move counts as unusual when it is large relative to that country's typical daily swing over the year before the event. Because these funds trade in US hours, Asian and European reactions can show up a day early or late, and the app says so.
 
-    python3 -m venv .venv && .venv/bin/pip install fastapi uvicorn httpx   # once
-    .venv/bin/uvicorn backend.api:app --port 8000                            # API
-    cd web && npm install && npm run dev                                     # web app on :5173, proxies /api to :8000
+The AI notes are generated ahead of time from the measured numbers and the event's source headlines only. Code checks reject any note with a number that is not in the evidence, a move described in the wrong direction, or a claimed cause with no cited source. Every note is labelled "likely cause", "possible cause" or "no clear cause".
 
-- `npm run build` makes a static site in web/build; `npm run map` regenerates web/src/lib/geo.json from world-atlas.
-- Deep links for testing: `/?event=e1&sel=JP&zoom=1&view=tiles&win=1&mode=raw`.
-- Not built yet (shown as a labeled empty state): company markers on the zoomed map. Why-it-moved text is built but none has been generated, so the panel shows an empty state.
+The app is a Python (FastAPI) backend over a SQLite database, with a SvelteKit front end. It runs locally for now; a public site is planned.
 
-## Step 4a: attribution (contributors)
+## More
 
-Contribution = fund weight x company move. Weights come from a holdings CSV that you download from the fund provider yourself (for example the "Download holdings" link on an iShares fund page):
-
-    python3 scripts/import_holdings.py EWJ ~/Downloads/EWJ_holdings.csv --source "iShares EWJ holdings download"
-    python3 scripts/import_holdings.py EWJ --fetch-prices --top 10    # company prices, via the same Yahoo chart provider
-
-Restart the API afterwards (results are cached). Until a file is loaded the panel shows an empty state.
-
-## Step 4c: AI explanations
-
-    export ANTHROPIC_API_KEY=...        # in your own shell only, never in a file in this repo
-    .venv/bin/python scripts/generate_explanations.py --event e1 --country JP --dry-run   # shows the evidence, no API call
-    .venv/bin/python scripts/generate_explanations.py --event e1 --country JP KR TW        # calls the API (costs money)
-
-The model sees only the measured moves, the top contributors and the event's source titles. Its answer must be
-JSON with a label (likely cause / possible cause / no clear cause) and cited source numbers, and code then rejects
-anything with a number that is not in the evidence, a number whose direction (up or down) contradicts the evidence,
-a cause label with no cited source, a bad citation, or an answer cut off at the token limit.
-Rejected answers are stored but never shown. Answers go stale (and stop showing) if the evidence changes.
-Explanations are read from the database on each request, so no restart is needed after generating them.
-
-## Documentation
-- docs/ARCHITECTURE.md: how the system fits together
-- docs/DESIGN.md: each piece in detail (formulas, schemas, components, limits)
-- docs/API.md: the backend endpoints and response shapes
-
-## Layout
-
-- backend/symbols.py: the 23 countries and their ETFs
-- backend/db.py: SQLite schema and helpers
-- backend/providers.py: price provider (Yahoo chart); add others behind the same fetch_daily interface
-- backend/metrics.py: move, normal swing, unusualness, event magnitude
-- backend/events.py: curated events (dates and text still need verifying)
-- backend/explain.py: evidence packet, prompt, output checks
-- backend/holdings.py: holdings CSV parser and contribution maths
-- backend/api.py: FastAPI server (events, per-country reactions, traces)
-- web/: SvelteKit + TypeScript front end
-- scripts/: fetch_history.py, check_events.py
+- [docs/RUNNING.md](docs/RUNNING.md): setup and commands
+- [docs/PLAN.md](docs/PLAN.md): the plan to a public site
+- [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [docs/DESIGN.md](docs/DESIGN.md), [docs/API.md](docs/API.md): how it is built

@@ -63,11 +63,7 @@ Detect unusual moves (relative to the country's own volatility), attribute contr
 
 ## Build order
 
-1. Python script that downloads daily history for the 23 ETFs (and currencies) into SQLite.
-2. FastAPI server serving history, events and computed metrics (volatility, unusualness, magnitude).
-3. Real front end from the mock, wired to real numbers, with the world map and zoom.
-4. Curated list of 15-20 events with linked sources; then the AI explanation layer (attribution first, then news, then AI with citations).
-5. v2: live mode (streaming), ripple animation, contagion order.
+The plan, including build order, lives in docs/PLAN.md only.
 
 ## Known mock limitations
 
