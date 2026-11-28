@@ -67,13 +67,12 @@ File: `backend/events.py`.
 
 `EVENTS` is a list of dicts: `id`, `date` (first trading day the market could react, US calendar), `cat` (Markets, Policy or Shocks), `title`, and optional `note`. Current events: e1 2024-08-05 yen sell-off; e2 2025-04-03 US tariffs (announced after the close on 2025-04-02); e3 2022-09-23 UK mini-budget; e4 2022-02-24 Russia invades Ukraine; e5 2020-03-11 WHO calls COVID-19 a pandemic; e6 2023-03-10 SVB closed; e7 2026-11-19 Anthropic shares begin trading on Nasdaq (priced 2026-11-18; the note says the numbers do not show the listing caused the moves); e8 2026-11-23 Nvidia reinstates Jensen Huang as CEO (first trading day after the Nov 12 resignation reversal, Nvidia up about 31% that day).
 
-`SOURCES` maps an event id to a list of `src(outlet, title, url, date=None)` entries, each with `checked: False`.
+`SOURCES` maps an event id to a list of `src(outlet, title, url, date=None)` entries, each with a `checked` flag (`src(..., checked=False)` by default; all current sources are `checked=True`).
 
 Rules for sources:
 
-- URLs came from web search and have not been opened by a person; `checked` stays `False` until one has. The UI shows "not yet checked".
+- URLs came from web search. The owner opened and verified all current sources on 2026-11-28, so they are `checked=True`. A new source stays `False` until a person has verified it; the UI shows "not yet checked" for those.
 - `date` is set only when the URL or search result stated it.
-- Some titles are reconstructed from URLs and need confirming against the real page.
 - Sources are event-level, not country-specific.
 
 Why these are in code and not the database: the list is small, needs human review, and benefits from version control.
@@ -208,7 +207,7 @@ From `aftershock-mock.dc.html` and the brief. Flat design on a gray base: page `
 | File | Covers |
 | --- | --- |
 | `tests/test_backend.py` | Window moves (base is the close before the event), unusualness, `sqrt` window scaling, insufficient history giving `None`, magnitude and labels; idempotent upserts; incremental fetch and failure handling with a fake provider; Yahoo parsing (null closes, timezone offset, error payload). `daily_trace` and `world_trace` have no direct unit tests; they are exercised only through the API test. |
-| `tests/test_api.py` | Endpoints against a synthetic database: list ordering, event shape, sources present and unchecked, contributors `ok` and `unavailable`, 404s. Static export: files equal the API responses; `--no-holdings` gives `hidden` contributors and hides an explanation written from contributor evidence. |
+| `tests/test_api.py` | Endpoints against a synthetic database: list ordering, event shape, sources present and checked, contributors `ok` and `unavailable`, 404s. Static export: files equal the API responses; `--no-holdings` gives `hidden` contributors and hides an explanation written from contributor evidence. |
 | `tests/test_holdings.py` | iShares CSV and `.xls` parsing, symbol mapping, bad file, contribution ranking, skipping holdings with no prices. |
 | `tests/test_explain.py` | Evidence contents, accepted and rejected answers (invented number, small invented measurement, wrong direction, nearest direction word, number after a month or capitalised word, cause without source, bad index, refusal, cut-off answer, bad JSON), request shape (model, schema, effort, max_tokens), hash changes. |
 
@@ -221,8 +220,8 @@ All tests run offline with no API key. Front end: `npm run check` and `npm run b
 | Symbols | ETFs trade in US hours; Asian and European reactions can be a day late or early. |
 | Provider | Unofficial endpoint; licensing unresolved. |
 | Metrics | `sqrt(k)` scaling assumes independent daily moves; volatility uses a trailing year before the event, so a calm prior year inflates `z`. |
-| Events | Eight events; dates and summaries unverified. e7 and e8 are recent, so their later windows have no data yet (the UI shows n/a and disables those window buttons). |
-| Sources | All unchecked; some titles reconstructed from URLs; no primary sources yet. |
+| Events | Eight events, verified by the owner on 2026-11-28. e7 and e8 are recent, so their later windows have no data yet (the UI shows n/a and disables those window buttons). |
+| Sources | All checked by the owner; mostly secondary sources, few primary ones. |
 | Holdings | Four funds (EWJ, EWY, EWT, SPY); top 10 holdings priced; weights are current, not as of the event; local-currency moves; personal, non-commercial licence. |
 | Explanations | Not yet generated; titles only (articles not read); the checks cannot catch a plausible wrong claim; no refusal fallback; event day only. |
 | API | Single-process caches; CORS fixed to localhost; no auth or rate limiting. |

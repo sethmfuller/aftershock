@@ -16,7 +16,7 @@ Clarified decisions:
 
 - Daily prices for 23 country ETFs, 2019 to now, in SQLite.
 - Metrics: window moves, unusualness vs normal volatility, event magnitude, daily traces.
-- Eight curated events with linked sources (all unverified).
+- Eight curated events with linked sources (verified by you on 2026-11-28).
 - FastAPI server (3 read-only endpoints) and SvelteKit app (list, map, tiles, country panel).
 - Holdings and contributions for Japan, Korea, Taiwan and the United States only.
 - AI explanation pipeline with code checks. Built and tested with a fake client. Nothing generated yet.
@@ -29,7 +29,7 @@ Clarified decisions:
 
 Goal: the history explorer online, with no server.
 
-Done (me), see [RUNNING.md](RUNNING.md) for commands. Not yet checked in a browser, so open the built site once (`npx vite preview --mode static` from `web/`) before deploying:
+Done (me), see [RUNNING.md](RUNNING.md) for commands. Previewed on a Firebase preview channel and confirmed by you in a browser on 2026-11-28. Not yet deployed to the live URL:
 
 1. `scripts/export_static.py`: runs the API's calculations once per event and country and writes JSON files with the same shapes the API returns: `events.json`, `events/{id}.json`, `events/{id}/{code}.json`. Flag `--no-holdings` leaves out contributors, and the country panel shows a labelled "unavailable" state instead.
 2. Front end: read `/data/*.json` instead of `/api/*` for the public build (a build-time switch; local dev keeps using the API).
@@ -38,17 +38,15 @@ Done (me), see [RUNNING.md](RUNNING.md) for commands. Not yet checked in a brows
 
 Work (you):
 
-1. Create a Google account/Firebase project (or tell me you have one) and put its project id in `.firebaserc` (currently a placeholder).
-2. Install the Firebase CLI and log in; run `firebase deploy` yourself. I will not deploy for you.
+1. Done: Firebase project `aftershock-8ada2` created and set in `.firebaserc`; Firebase CLI installed and logged in.
+2. Say when to go live. I deploy only on your explicit instruction (`firebase deploy --only hosting`).
 
-Blockers: the Firebase project; licensing for public display of prices (Yahoo's endpoint is unofficial). Deploy only after you have decided you are comfortable with the price-data licensing.
+Blockers: none. You accepted the price-data licensing risk (Yahoo's endpoint is unofficial) on 2026-11-28. The live deploy is the remaining step.
 
 ### Stage 2: verify content before launch (you, with my help)
 
-- Open every source link in `backend/events.py`, check title and date, and flip `checked` to true. Every source is currently `checked: False`: the URLs came from web search, nobody has opened them, and some titles were rebuilt from URLs. Stronger primary sources (central bank, FDIC, WHO, White House, HM Treasury) are missing.
-- Verify every event date and note; write verified summaries (events have short notes but no summaries). This includes the e7 and e8 notes, whose specific claims (dates, Nvidia's 31%) are passed to the model as evidence.
-- Check the name "Aftershock" for domain and trademark conflicts.
-- Confirm the app in a normal browser (`npm run dev` showed a blank page in headless Brave only).
+- Done 2026-11-28 (you): all event dates, notes and source links verified and marked `checked`; price-data licensing risk accepted for the public site; the name "Aftershock" judged fine for now; the preview site looked good in a normal browser.
+- Still open: stronger primary sources (central bank, FDIC, WHO, White House, HM Treasury) would improve the evidence; events have short notes but no longer summaries; `npm run dev` in a normal browser is unconfirmed.
 
 ### Stage 3: AI-curated events with your approval (planned, not started)
 
@@ -58,7 +56,7 @@ Decided by you (2026-11-28): a command-line review for now, with an admin dashbo
 
 Work (me):
 
-1. Move events out of `backend/events.py` into the database: an `events` table with a status (`pending`, `approved`, `rejected`) and an `event_sources` table with a `checked` flag. The current eight events are imported as approved (their sources stay unchecked). The API and the static export show approved events only.
+1. Move events out of `backend/events.py` into the database: an `events` table with a status (`pending`, `approved`, `rejected`) and an `event_sources` table with a `checked` flag. The current eight events are imported as approved (their sources keep their verified state). The API and the static export show approved events only.
 2. `scripts/scan_events.py`: after the price fetch, finds recent trading days where many countries moved unusually, using the existing unusualness measure. The threshold is tuned so the eight known events would have been found. Days already covered by an event are skipped.
 3. Drafting: for each candidate day, fetch headlines around that date from GDELT's documented article search API. The model sees only the measured moves and those headlines (title, outlet, date, link) and proposes a title, category, first trading day, a short note and the headlines that support it, or says there is no clear event. Code checks like the explanation checks: cited headlines must be ones it was given, the date must be in the window, no numbers outside the evidence. Saved as `pending`.
 4. `scripts/review_events.py`: shows each pending draft with its market moves and links; you approve (optionally editing title, note or date), reject or skip, and mark each source checked. The decision and its date are stored.

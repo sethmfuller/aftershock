@@ -102,7 +102,7 @@ Development runs two processes:
 
 The web app is built as a static site (`adapter-static`, SPA fallback), so in production it can be served from any static host with `/api` routed to the FastAPI service. 
 
-Public site (no server): `scripts/export_static.py` writes the API's responses to `web/static/data/*.json`, `npm run build:public` builds the front end in static mode to read those files, and `firebase.json` serves `web/build` on Firebase Hosting (SPA rewrite to `index.html`). `.firebaserc` holds a placeholder project id that the owner must replace. Nothing is deployed by the scripts; the owner runs `firebase deploy`. Data changes reach the site only by re-exporting, rebuilding and redeploying.
+Public site (no server): `scripts/export_static.py` writes the API's responses to `web/static/data/*.json`, `npm run build:public` builds the front end in static mode to read those files, and `firebase.json` serves `web/build` on Firebase Hosting (SPA rewrite to `index.html`). `.firebaserc` names the Firebase project (`aftershock-8ada2`). Nothing is deployed by the scripts; the owner runs `firebase deploy`. Data changes reach the site only by re-exporting, rebuilding and redeploying.
 
 The API uses in-process `lru_cache` for computed events, price series and holdings. That is correct for a single process and a read-mostly database, with these consequences:
 
@@ -135,7 +135,7 @@ The API uses in-process `lru_cache` for computed events, price series and holdin
 - **Attribution does not sum to the ETF move.** Company moves use home-exchange closes in local currency; the ETF is in US dollars and trades in US hours. The UI states this.
 - **Licensing.** Yahoo's endpoint is unofficial. The iShares files are marked for personal, non-commercial use and must not be redistributed. Free data tiers are non-commercial. All must be resolved before any public launch.
 - **Coverage.** Holdings are loaded for three of 23 countries (Japan, Korea, Taiwan), top 10 holdings each. Explanations have not been generated yet.
-- **Events.** Eight events; dates and summaries need verification; every source link is marked unchecked until a person verifies it.
+- **Events.** Eight events; dates, notes and source links verified by the owner on 2026-11-28. Any new source is marked unchecked until a person verifies it.
 
 ## 9. Testing and quality gates
 

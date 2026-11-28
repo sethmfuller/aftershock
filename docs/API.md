@@ -130,7 +130,7 @@ Full detail for one event.
 | `title` | string | Headline. Some titles are reconstructed from URLs and need confirming. |
 | `url` | string | Link. |
 | `date` | string or null | Only set when the URL or search result stated it. |
-| `checked` | boolean | `false` until a person has opened the link and confirmed it supports the event. Currently `false` for all. |
+| `checked` | boolean | `false` until a person has opened the link and confirmed it supports the event. Currently `true` for all (verified by the owner on 2026-11-28). |
 
 Sources are event-level, not specific to a country.
 

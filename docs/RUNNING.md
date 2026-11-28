@@ -41,7 +41,7 @@ No server is needed online. Export the data, build in static mode, then deploy:
     cd web && npm run build:public                              # site plus data in web/build
     cd .. && firebase deploy --only hosting                     # you run this; needs the Firebase CLI and login
 
-Use `--no-holdings` for any public release (company contributions are hidden until licensing is settled). Options: `--out`, `--db`. Before the first deploy, replace the placeholder project id in `.firebaserc`. Re-run all three steps whenever prices, events or explanations change. Plain `npm run build` still reads `/api` at runtime, but it also copies any exported `static/data` into `build/`.
+Use `--no-holdings` for any public release (company contributions are hidden until licensing is settled). Options: `--out`, `--db`. `.firebaserc` names the Firebase project; change it to deploy somewhere else. Re-run all three steps whenever prices, events or explanations change. Plain `npm run build` still reads `/api` at runtime, but it also copies any exported `static/data` into `build/`.
 
 ## Holdings (company contributions)
 

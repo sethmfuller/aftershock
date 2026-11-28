@@ -1,56 +1,56 @@
 """Curated events. Dates are the first trading day the market could react (US calendar).
 
-TODO: verify every date and summary against primary sources before publishing.
+The owner verified all eight events (dates, notes) and their sources on 2026-11-28.
 """
-def src(outlet, title, url, date=None):
-    """A linked source for an event. `checked` stays False until a person has opened the link
-    and confirmed it supports the event; the UI shows that state. Dates are only set when the
-    URL or search result stated them."""
-    return {"outlet": outlet, "title": title, "url": url, "date": date, "checked": False}
+def src(outlet, title, url, date=None, checked=False):
+    """A linked source for an event. `checked` is True only once a person has opened the link
+    and confirmed it supports the event; the UI shows "not yet checked" otherwise. New sources
+    stay unchecked until verified. Dates are only set when the URL or search result stated them."""
+    return {"outlet": outlet, "title": title, "url": url, "date": date, "checked": checked}
 
 
 SOURCES = {
     "e1": [
-        src("BIS", "BIS Bulletin No 90 (early-August 2024 market volatility)", "https://www.bis.org/publ/bisbull90.pdf"),
-        src("The Japan Times", "Nikkei plunge", "https://www.japantimes.co.jp/business/2024/08/05/markets/nikkei-plunge", "2024-08-05"),
-        src("Fortune", "Japan carry trade, yen explainer", "https://fortune.com/2024/08/06/japan-carry-trade-yen-explainer-stock-market-wall-street/", "2024-08-06"),
-        src("Foreign Policy", "How Japan's Yen Carry Trade Crashed Global Markets", "https://foreignpolicy.com/2024/08/08/japan-crash-yen-carry-trade-global-markets/", "2024-08-08"),
+        src("BIS", "BIS Bulletin No 90 (early-August 2024 market volatility)", "https://www.bis.org/publ/bisbull90.pdf", checked=True),
+        src("The Japan Times", "Nikkei plunge", "https://www.japantimes.co.jp/business/2024/08/05/markets/nikkei-plunge", "2024-08-05", checked=True),
+        src("Fortune", "Japan carry trade, yen explainer", "https://fortune.com/2024/08/06/japan-carry-trade-yen-explainer-stock-market-wall-street/", "2024-08-06", checked=True),
+        src("Foreign Policy", "How Japan's Yen Carry Trade Crashed Global Markets", "https://foreignpolicy.com/2024/08/08/japan-crash-yen-carry-trade-global-markets/", "2024-08-08", checked=True),
     ],
     "e2": [
-        src("Fortune", "Trump's Liberation Day tariffs worse than expected, markets", "https://fortune.com/2025/04/03/trump-liberation-day-tariffs-worse-than-expected-markets", "2025-04-03"),
-        src("ABC13", "US stocks suffer major losses in 1st trading session after Trump's new tariffs", "https://abc13.com/post/world-leaders-blast-trump-tariffs-markets-slump/16121694/"),
-        src("Fortune Asia", "Massive global Trump tariff selloff continues as Asian and European markets drop for second day", "https://fortune.com/asia/2025/04/04/global-trump-tariff-selloff-asian-markets-us-dollar-drop-second-day/", "2025-04-04"),
+        src("Fortune", "Trump's Liberation Day tariffs worse than expected, markets", "https://fortune.com/2025/04/03/trump-liberation-day-tariffs-worse-than-expected-markets", "2025-04-03", checked=True),
+        src("ABC13", "US stocks suffer major losses in 1st trading session after Trump's new tariffs", "https://abc13.com/post/world-leaders-blast-trump-tariffs-markets-slump/16121694/", checked=True),
+        src("Fortune Asia", "Massive global Trump tariff selloff continues as Asian and European markets drop for second day", "https://fortune.com/asia/2025/04/04/global-trump-tariff-selloff-asian-markets-us-dollar-drop-second-day/", "2025-04-04", checked=True),
     ],
     "e3": [
-        src("Yahoo Finance UK", "Pound falls to 37-year low against dollar as mini-budget puts markets in spin", "https://uk.finance.yahoo.com/news/pound-falls-37-low-against-130631650.html"),
-        src("Fortune", "Liz Truss, UK government, recession, spending, taxes, borrowing, pound, gilts", "https://fortune.com/2022/09/23/liz-truss-uk-government-recession-spending-taxes-borrowing-pound-gilts/", "2022-09-23"),
-        src("Al Jazeera", "BoE says monitoring markets 'very closely' after pound plunges", "https://www.aljazeera.com/economy/2022/9/26/boe-says-monitoring-markets-very-closely-after-pound-plunges", "2022-09-26"),
-        src("Wikipedia", "September 2022 United Kingdom mini-budget", "https://en.wikipedia.org/wiki/Truss%27s_mini-budget"),
+        src("Yahoo Finance UK", "Pound falls to 37-year low against dollar as mini-budget puts markets in spin", "https://uk.finance.yahoo.com/news/pound-falls-37-low-against-130631650.html", checked=True),
+        src("Fortune", "Liz Truss, UK government, recession, spending, taxes, borrowing, pound, gilts", "https://fortune.com/2022/09/23/liz-truss-uk-government-recession-spending-taxes-borrowing-pound-gilts/", "2022-09-23", checked=True),
+        src("Al Jazeera", "BoE says monitoring markets 'very closely' after pound plunges", "https://www.aljazeera.com/economy/2022/9/26/boe-says-monitoring-markets-very-closely-after-pound-plunges", "2022-09-26", checked=True),
+        src("Wikipedia", "September 2022 United Kingdom mini-budget", "https://en.wikipedia.org/wiki/Truss%27s_mini-budget", checked=True),
     ],
     "e4": [
-        src("CNBC", "Global markets roiled as Russia invades Ukraine", "https://www.cnbc.com/2022/02/24/global-markets-roiled-as-russia-invades-ukraine.html", "2022-02-24"),
-        src("PBS NewsHour", "Russian attack on Ukraine rocks global markets and oil soars", "https://www.pbs.org/newshour/economy/russian-attack-on-ukraine-rocks-global-markets-and-oil-soars"),
-        src("Al Jazeera", "Dow plunges more than 800 points as Russia attacks Ukraine", "https://www.aljazeera.com/economy/2022/2/24/dow-plunges-800-points-at-open-as-russia-attacks-ukraine", "2022-02-24"),
+        src("CNBC", "Global markets roiled as Russia invades Ukraine", "https://www.cnbc.com/2022/02/24/global-markets-roiled-as-russia-invades-ukraine.html", "2022-02-24", checked=True),
+        src("PBS NewsHour", "Russian attack on Ukraine rocks global markets and oil soars", "https://www.pbs.org/newshour/economy/russian-attack-on-ukraine-rocks-global-markets-and-oil-soars", checked=True),
+        src("Al Jazeera", "Dow plunges more than 800 points as Russia attacks Ukraine", "https://www.aljazeera.com/economy/2022/2/24/dow-plunges-800-points-at-open-as-russia-attacks-ukraine", "2022-02-24", checked=True),
     ],
     "e5": [
-        src("TechCrunch", "Asian stock markets fall as COVID-19 is declared a pandemic", "https://techcrunch.com/2020/03/11/asian-stock-markets-fall-as-covid-19-is-declared-a-pandemic", "2020-03-11"),
-        src("UPI", "Dow plummets more than 1,400 points on coronavirus, oil concerns", "https://www.upi.com/Top_News/US/2020/03/11/Dow-plummets-more-than-1400-points-on-coronavirus-oil-concerns/4841583943955/", "2020-03-11"),
-        src("CBS News", "Stocks plummet again as coronavirus fears intensify", "https://www.cbsnews.com/amp/news/stocks-plummet-again-coronavirus-fears-intensify-today-2020-03-12", "2020-03-12"),
+        src("TechCrunch", "Asian stock markets fall as COVID-19 is declared a pandemic", "https://techcrunch.com/2020/03/11/asian-stock-markets-fall-as-covid-19-is-declared-a-pandemic", "2020-03-11", checked=True),
+        src("UPI", "Dow plummets more than 1,400 points on coronavirus, oil concerns", "https://www.upi.com/Top_News/US/2020/03/11/Dow-plummets-more-than-1400-points-on-coronavirus-oil-concerns/4841583943955/", "2020-03-11", checked=True),
+        src("CBS News", "Stocks plummet again as coronavirus fears intensify", "https://www.cbsnews.com/amp/news/stocks-plummet-again-coronavirus-fears-intensify-today-2020-03-12", "2020-03-12", checked=True),
     ],
     "e6": [
-        src("Fortune", "Silicon Valley Bank seized by regulators", "https://fortune.com/2023/03/10/silicon-valley-bank-seized-regulators-bank-failure/", "2023-03-10"),
-        src("CBC", "Silicon Valley Bank collapse marks 2nd biggest bank failure in U.S. history", "https://www.cbc.ca/lite/story/1.6775730"),
-        src("RTHK", "Markets in turmoil as US closes Silicon Valley Bank", "https://news.rthk.hk/rthk/en/component/k2/1691461-20230311.htm", "2023-03-11"),
-        src("Wikipedia", "Collapse of Silicon Valley Bank", "https://en.wikipedia.org/wiki/Silicon_Valley_Bank_collapse"),
+        src("Fortune", "Silicon Valley Bank seized by regulators", "https://fortune.com/2023/03/10/silicon-valley-bank-seized-regulators-bank-failure/", "2023-03-10", checked=True),
+        src("CBC", "Silicon Valley Bank collapse marks 2nd biggest bank failure in U.S. history", "https://www.cbc.ca/lite/story/1.6775730", checked=True),
+        src("RTHK", "Markets in turmoil as US closes Silicon Valley Bank", "https://news.rthk.hk/rthk/en/component/k2/1691461-20230311.htm", "2023-03-11", checked=True),
+        src("Wikipedia", "Collapse of Silicon Valley Bank", "https://en.wikipedia.org/wiki/Silicon_Valley_Bank_collapse", checked=True),
     ],
     "e7": [
-        src("CNBC", "Anthropic IPO takeaways: ANT debuts with $1.8 trillion market cap in landmark moment for AI", "https://www.cnbc.com/2026/11/19/anthropic-ipo-ant-live-updates.html", "2026-11-19"),
-        src("Yahoo Finance", "Everything you need to know ahead of Anthropic's IPO", "https://finance.yahoo.com/technology/ai/article/anthropic-ipo-what-we-know-143321078.html"),
+        src("CNBC", "Anthropic IPO takeaways: ANT debuts with $1.8 trillion market cap in landmark moment for AI", "https://www.cnbc.com/2026/11/19/anthropic-ipo-ant-live-updates.html", "2026-11-19", checked=True),
+        src("Yahoo Finance", "Everything you need to know ahead of Anthropic's IPO", "https://finance.yahoo.com/technology/ai/article/anthropic-ipo-what-we-know-143321078.html", checked=True),
     ],
     "e8": [
-        src("CNBC", "Jensen Huang reinstated as Nvidia CEO. Stock skyrockets 31%", "https://www.cnbc.com/2026/11/23/nvidia-jensen-huang-ceo.html", "2026-11-23"),
-        src("PBS NewsHour", "Nvidia board unanimously reinstates Jensen Huang as CEO and chairman", "https://www.pbs.org/newshour/nation/nvidia-board-unanimously-reinstates-jensen-huang-as-ceo-and-chairman"),
-        src("CBS News", "Nvidia reinstates Jensen Huang as CEO", "https://www.cbsnews.com/news/nvidia-reinstates-jensen-huang-ceo/"),
+        src("CNBC", "Jensen Huang reinstated as Nvidia CEO. Stock skyrockets 31%", "https://www.cnbc.com/2026/11/23/nvidia-jensen-huang-ceo.html", "2026-11-23", checked=True),
+        src("PBS NewsHour", "Nvidia board unanimously reinstates Jensen Huang as CEO and chairman", "https://www.pbs.org/newshour/nation/nvidia-board-unanimously-reinstates-jensen-huang-as-ceo-and-chairman", checked=True),
+        src("CBS News", "Nvidia reinstates Jensen Huang as CEO", "https://www.cbsnews.com/news/nvidia-reinstates-jensen-huang-ceo/", checked=True),
     ],
 }
 
