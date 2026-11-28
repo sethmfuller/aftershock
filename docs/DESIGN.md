@@ -234,7 +234,7 @@ All tests run offline with no API key. Front end: `npm run check` and `npm run b
 | Piece | Limitation |
 | --- | --- |
 | Symbols | ETFs trade in US hours; Asian and European reactions can be a day late or early. |
-| Provider | Unofficial endpoint; the owner accepted the licensing risk on 2026-11-28. It may block GitHub-hosted runners, which would fail the scheduled fetch. |
+| Provider | Unofficial endpoint; the owner accepted the licensing risk on 2026-11-28. GitHub-hosted runners could fetch it on 2026-11-28; if it starts blocking them, the scheduled fetch fails and nothing deploys. |
 | Metrics | `sqrt(k)` scaling assumes independent daily moves; volatility uses a trailing year before the event, so a calm prior year inflates `z`. |
 | Events | Eight events, verified by the owner on 2026-11-28. e7 and e8 are recent, so their later windows have no data yet (the UI shows n/a and disables those window buttons). |
 | Sources | All checked by the owner; mostly secondary sources, few primary ones. |

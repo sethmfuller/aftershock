@@ -21,8 +21,8 @@ Clarified decisions:
 - Holdings and contributions for Japan, Korea, Taiwan and the United States only.
 - AI explanation pipeline with code checks. Built and tested with a fake client. Nothing generated yet.
 - 42 offline tests; svelte-check clean.
-- Static export, static-mode front end build and Firebase config (previewed, not live).
-- Firestore store, migration script and GitHub Actions workflow (Firestore store verified against the real database; the workflow has not run yet).
+- Static export, static-mode front end build and Firebase config (live at https://aftershock-8ada2.web.app).
+- Firestore store, migration script and GitHub Actions workflow (verified end to end; live).
 
 ## Stages
 
@@ -44,7 +44,7 @@ Work (you):
 
 Blockers: none. You accepted the price-data licensing risk (Yahoo's endpoint is unofficial) on 2026-11-28. The live deploy is the remaining step.
 
-### Stage 1b: data in the cloud and automated deploy (written 2026-11-28; waiting on you)
+### Stage 1b: data in the cloud and automated deploy (done and live 2026-11-28)
 
 Goal: the data lives in Firestore and GitHub Actions rebuilds and deploys the site, so nothing depends on your computer. Decided by you: Firestore (free on the Spark plan, no payment method).
 
@@ -56,9 +56,10 @@ Work (you), in order; commands are in [RUNNING.md](RUNNING.md):
 
 1. Done: Firestore database, `gcloud auth application-default login`, migration, comparison.
 2. Done 2026-11-28: service account `aftershock-ci@aftershock-8ada2.iam.gserviceaccount.com` (roles Firebase Hosting Admin, Cloud Datastore User, Firebase Rules Admin, Service Usage Consumer) and its key stored as the repository secret `GCP_SERVICE_ACCOUNT` (piped in, never written to a file). The key expires 2028-11-27; rotate it before then.
-3. Commit and push the workflow, then run it once by hand with "Fetch new prices" ticked.
+3. Done 2026-11-28: workflow pushed and run end to end (push deploy, then a manual run with "Fetch new prices"). Yahoo served all 23 ETFs to GitHub's servers, new prices and the fetch log landed in Firestore, and the live site at https://aftershock-8ada2.web.app serves the export with holdings hidden. The first manual run exposed a bug (the fetch script ignored `AFTERSHOCK_DB` and wrote to a throwaway file); fixed in commit 2f25dd3.
+4. Remaining: the scheduled weekday run (22:30 UTC) has not fired yet; check the Actions tab after the first one. Turn on branch protection for `main` (anyone who can push can deploy and write to the database).
 
-Open items and limits: Yahoo may block GitHub's servers (the scheduled fetch would fail loudly and nothing would deploy); the events still live in `backend/events.py` and move to Firestore in stage 3; the iShares holdings go into the private database (personal-use files, never exported publicly); pull-request preview deploys are not set up.
+Open items and limits: Yahoo could still start blocking GitHub's servers (the scheduled fetch would fail loudly and nothing would deploy); the events still live in `backend/events.py` and move to Firestore in stage 3; the iShares holdings go into the private database (personal-use files, never exported publicly); pull-request preview deploys are not set up.
 
 ### Stage 2: verify content before launch (you, with my help)
 
