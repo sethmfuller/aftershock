@@ -1,4 +1,4 @@
-# Aftershock backend API
+# Aftershock Earth backend API
 
 Written for developers calling or changing the HTTP API (the web app is its only client today). For how the server works internally see [DESIGN.md](DESIGN.md) section 8; for the overall system see [ARCHITECTURE.md](ARCHITECTURE.md).
 

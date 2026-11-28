@@ -1,4 +1,4 @@
-# Aftershock: plan to a public site
+# Aftershock Earth: plan to a public site
 
 Written for the product owner. It says what is built, what is planned, in what order, what blocks each stage, and who does what. Last updated 2026-11-28. For how the system works see [ARCHITECTURE.md](ARCHITECTURE.md); for endpoints see [API.md](API.md); for per-piece detail see [DESIGN.md](DESIGN.md).
 
@@ -63,8 +63,8 @@ Open items and limits: Yahoo could still start blocking GitHub's servers (the sc
 
 ### Stage 2: verify content before launch (you, with my help)
 
-- Done 2026-11-28 (you): all event dates, notes and source links verified and marked `checked`; price-data licensing risk accepted for the public site; the name "Aftershock" judged fine for now; the preview site looked good in a normal browser.
-- Still open: stronger primary sources (central bank, FDIC, WHO, White House, HM Treasury) would improve the evidence; events have short notes but no longer summaries; `npm run dev` in a normal browser is unconfirmed.
+- Done 2026-11-28 (you): all event dates, notes and source links verified and marked `checked`; price-data licensing risk accepted for the public site; the name "Aftershock" judged fine for now (superseded 2026-11-28: renamed Aftershock Earth, domain aftershock.earth, because aftershock.com is taken); the preview site looked good in a normal browser.
+- Still open: (done 2026-11-28: aftershock.earth registered at GoDaddy and connected to Firebase Hosting; A and TXT records set, the parked A record removed; the Firebase project id and web.app URL keep the old name); stronger primary sources (central bank, FDIC, WHO, White House, HM Treasury) would improve the evidence; events have short notes but no longer summaries; `npm run dev` in a normal browser is unconfirmed.
 
 ### Stage 3: AI-curated events with your approval (planned, not started)
 
@@ -107,9 +107,9 @@ Work (you): first run the real Claude path for e1 JP KR TW with `ANTHROPIC_API_K
 
 Blocker: the small model must be measured against the output checks before it replaces Claude. If it fails too often, explanations stay Claude-generated offline or are left out of the public site.
 
-### Stage 5: contributions (built 2026-11-28; the public release waits on your go-ahead)
+### Stage 5: contributions (built and live 2026-11-28)
 
-Status: holdings now come from SEC Form N-PORT, which the SEC allows to be copied and redistributed with citation, so company contributions can be shown publicly. Built: `backend/nport.py`, `backend/figi.py` (ISIN to Yahoo symbol through OpenFIGI), `scripts/import_nport.py`, `fetch_history.py --with-holdings`, a panel line showing how much of the fund has prices, and a deploy-workflow guard that fails if any published holding cites a source other than SEC Form N-PORT. Loaded and checked against the real 2026 Q3 data set (223 symbols mapped, 194 with prices; contribution sums land near each fund's move, e.g. Korea -6.2 points against -5.4% on 2024-08-05). The workflow now exports contributions, so the next push to `main` publishes them.
+Status: holdings now come from SEC Form N-PORT, which the SEC allows to be copied and redistributed with citation, so company contributions can be shown publicly. Built: `backend/nport.py`, `backend/figi.py` (ISIN to Yahoo symbol through OpenFIGI), `scripts/import_nport.py`, `fetch_history.py --with-holdings`, a panel line showing how much of the fund has prices, and a deploy-workflow guard that fails if any published holding cites a source other than SEC Form N-PORT. Loaded and checked against the real 2026 Q3 data set (223 symbols mapped, 194 with prices; contribution sums land near each fund's move, e.g. Korea -6.2 points against -5.4% on 2024-08-05). Published by the deploy run for commit 6cf6e7c; the live site serves contributions for 22 of 23 countries (Saudi Arabia shows an empty state) and every exported holding cites SEC Form N-PORT.
 
 Open: India and Saudi Arabia symbol mapping (Yahoo tickers differ from OpenFIGI's; the NSE publishes an official equity list with ISINs that could be used, not yet checked); a few US-only listings (Spotify, Nu Holdings, Nebius, AerCap, Check Point) have no home-exchange listing; weights lag a few months (N-PORT is quarterly), so import each new quarter; company HQ coordinates for map markers; OpenFIGI's terms do not clearly cover its ticker field (used for symbols only, never shown).
 
@@ -152,5 +152,5 @@ Not tied to a stage; pick up when convenient.
 1. Stage 1 and 1b (static export, Firebase config, Firestore and the workflow are written; Firestore setup, the CI secret and the first deploy remain), with stage 2 (verification, done).
 2. Stage 3 (AI-curated events), so the site keeps growing after launch.
 3. Stage 4 (small model), after you read the first real explanations.
-4. Stage 5 (contributions): built; publishing is the next push to `main`.
+4. Stage 5 (contributions): live.
 5. Stage 6 later.

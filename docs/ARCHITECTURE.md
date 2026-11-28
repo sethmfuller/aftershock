@@ -1,10 +1,10 @@
-# Aftershock: architecture
+# Aftershock Earth: architecture
 
 Written for engineers who need to understand how the system fits together before changing it. For per-piece detail see [DESIGN.md](DESIGN.md); for the HTTP endpoints see [API.md](API.md); for product intent see [../AFTERSHOCK_BRIEF.md](../AFTERSHOCK_BRIEF.md).
 
 ## 1. What the system does
 
-Aftershock explains how world events moved markets country by country. For a curated list of events it shows:
+Aftershock Earth explains how world events moved markets country by country. For a curated list of events it shows:
 
 - how far each of 23 countries' markets moved after the event, over four windows (event day, +1 day, +1 week, +1 month);
 - how unusual that move was relative to the country's own normal volatility ("4.1x a normal swing");

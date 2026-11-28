@@ -1,6 +1,6 @@
-# Aftershock
+# Aftershock Earth
 
-Aftershock shows how the world's stock markets reacted to major world events. Pick an event, such as the COVID-19 pandemic declaration, Russia's invasion of Ukraine or the 2024 yen sell-off, and see how 23 countries' markets moved on the day and over the following day, week and month.
+Aftershock Earth (aftershock.earth) shows how the world's stock markets reacted to major world events. Pick an event, such as the COVID-19 pandemic declaration, Russia's invasion of Ukraine or the 2024 yen sell-off, and see how 23 countries' markets moved on the day and over the following day, week and month.
 
 ## What it shows
 

@@ -1,4 +1,4 @@
-# Aftershock: design
+# Aftershock Earth: design
 
 Written for engineers changing or extending a specific piece of the system. It describes each piece in detail: what it does, how, the exact constants and formulas, and its limits. For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for endpoints see [API.md](API.md).
 
@@ -221,7 +221,7 @@ Every missing piece shows a labelled box with the reason from the API: no holdin
 
 ## 11. Visual design
 
-From `aftershock-mock.dc.html` and the brief. Flat design on a gray base: page `#1E2024`, panels `#2A2C31`, neutral tile `#3A3D43`, land `#2E3136`; text `#F2F3F5`, muted `#A0A4AD`. Red for fell, blue for rose; no orange. Inter for interface text (800 for the wordmark, names and numbers), JetBrains Mono for labels and numbers, Newsreader serif only for event titles in the list and the big event headline. The motif is the seismograph: trace lines and magnitude badges. The ripple animation from an event's epicentre is planned, not built. Tokens are CSS variables in `app.css`. The layout wraps at narrow widths (three flex panes); small-screen behaviour was not tested.
+From `aftershock-mock.dc.html` and the brief. Flat design on a gray base: page `#1E2024`, panels `#2A2C31`, neutral tile `#3A3D43`, land `#2E3136`; text `#F2F3F5`, muted `#A0A4AD`. Red for fell, blue for rose; no orange. Inter for interface text (800 for the wordmark, names and numbers), JetBrains Mono for labels and numbers, Newsreader serif only for event titles in the list and the big event headline. The motif is the seismograph: trace lines and magnitude badges. The header wordmark reads "Aftershock" (800, uppercase) plus "Earth" in blue (500): on load the seismograph line draws itself and the letters of "Aftershock" tremor in a staggered wave; hovering the brand replays both. Both are off under prefers-reduced-motion. The ripple animation from an event's epicentre is planned, not built. Tokens are CSS variables in `app.css`. The layout wraps at narrow widths (three flex panes); small-screen behaviour was not tested.
 
 ## 12. Testing
 

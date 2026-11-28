@@ -79,16 +79,16 @@
 </script>
 
 <svelte:window onkeydown={onkey} />
-<svelte:head><title>Aftershock</title></svelte:head>
+<svelte:head><title>Aftershock Earth</title></svelte:head>
 
 <div class="page">
   <header>
     <div class="brand">
-      <svg viewBox="0 0 40 28" role="img" aria-label="Seismograph line" width="40" height="28">
-        <polyline points="0,14 8,14 11,3 15,25 19,6 23,19 27,11 31,14 40,14" fill="none" stroke="#3B82F6" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+      <svg class="seismo" viewBox="0 0 40 28" role="img" aria-label="Seismograph line" width="40" height="28">
+        <polyline pathLength="1" points="0,14 8,14 11,3 15,25 19,6 23,19 27,11 31,14 40,14" fill="none" stroke="#3B82F6" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
       </svg>
       <div>
-        <h1>Aftershock</h1>
+        <h1 aria-label="Aftershock Earth"><span class="shake" aria-hidden="true">{#each 'Aftershock' as ch, i}<span style="--i:{i}">{ch}</span>{/each}</span> <span class="earth" aria-hidden="true">Earth</span></h1>
         <div class="label sub">How the world's markets react</div>
       </div>
     </div>
@@ -123,6 +123,24 @@
   header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
   .brand { display: flex; align-items: center; gap: 12px; }
   h1 { margin: 0; font-weight: 800; font-size: 26px; letter-spacing: -0.03em; line-height: 1; text-transform: uppercase; }
+  .shake span { display: inline-block; animation: tremor 0.9s ease-out both; animation-delay: calc(0.25s + var(--i) * 0.04s); }
+  .earth { color: #3B82F6; font-weight: 500; letter-spacing: -0.02em; }
+  .seismo polyline { stroke-dasharray: 1; stroke-dashoffset: 1; animation: trace 1.1s ease-out 0.1s forwards; }
+  .brand:hover .seismo polyline { animation: trace 0.8s ease-out forwards; }
+  .brand:hover .shake span { animation: tremor 0.7s ease-out both; animation-delay: calc(var(--i) * 0.03s); }
+  @keyframes trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+  @keyframes tremor {
+    0% { transform: translateY(0); }
+    15% { transform: translateY(-5px) rotate(-3deg); }
+    35% { transform: translateY(4px) rotate(2deg); }
+    55% { transform: translateY(-2px); }
+    75% { transform: translateY(1px); }
+    100% { transform: translateY(0); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .shake span, .brand:hover .shake span { animation: none; }
+    .seismo polyline, .brand:hover .seismo polyline { animation: none; stroke-dashoffset: 0; }
+  }
   .sub { margin-top: 4px; }
   .right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   @media (max-width: 600px) { .right { width: 100%; justify-content: space-between; } }

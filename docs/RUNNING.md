@@ -1,4 +1,4 @@
-# Running Aftershock
+# Running Aftershock Earth
 
 Setup and commands for running Aftershock locally. Run everything from the project root unless a command says otherwise. For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for the plan see [PLAN.md](PLAN.md).
 

@@ -18,7 +18,7 @@ METHOD_NOTE = (
     "Asian and European reactions can appear a day late or early."
 )
 
-app = FastAPI(title="Aftershock API")
+app = FastAPI(title="Aftershock Earth API")
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173"], allow_methods=["GET"])
 
 

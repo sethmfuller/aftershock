@@ -1,6 +1,6 @@
 # Aftershock: project brief for Claude Code
 
-Working name: Aftershock (domain/trademark not yet checked; rename is a trivial change).
+Name: Aftershock Earth, domain aftershock.earth (renamed from "Aftershock" because aftershock.com is taken).
 Owner: Seth. Goal: a bold, modern web dashboard that explains how world events move markets country by country.
 
 ## Core idea: "Explain the move"
