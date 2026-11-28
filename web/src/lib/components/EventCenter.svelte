@@ -14,8 +14,14 @@
 
   const cs = $derived(event.countries);
   const n = $derived(cs.length);
-  const fell = $derived(cs.filter((c) => (c.moves[win] ?? 0) < 0).length);
-  const upAfterMonth = $derived(cs.filter((c) => (c.moves[3] ?? -1) >= 0).length);
+  // Counts use only countries that have a value for the window; a recent event may not have
+  // enough trading days yet for the later windows, and missing must not read as "did not fall".
+  const withValue = (i: number) => cs.filter((c) => c.moves[i] != null);
+  const ready = $derived(event.windows.map((_, i) => withValue(i).length > 0));
+  const nWin = $derived(withValue(win).length);
+  const fell = $derived(withValue(win).filter((c) => c.moves[win]! < 0).length);
+  const nMonth = $derived(withValue(3).length);
+  const upAfterMonth = $derived(withValue(3).filter((c) => c.moves[3]! >= 0).length);
   const top = $derived.by(() => {
     const key = (c: (typeof cs)[number]) => Math.abs((mode === 'z' ? c.z[win] : c.moves[win]) ?? 0);
     return [...cs].sort((a, b) => key(b) - key(a))[0];
@@ -44,7 +50,11 @@
   <div class="kpis">
     <div class="kpi">
       <div class="label"><Tip text={TIPS.fell}>Fell at this point</Tip></div>
-      <div class="big" style:color="var(--fell)">{fell} <small>of {n}</small></div>
+      {#if nWin}
+        <div class="big" style:color="var(--fell)">{fell} <small>of {nWin}</small></div>
+      {:else}
+        <div class="big na">n/a <small>not enough trading days yet</small></div>
+      {/if}
     </div>
     <div class="kpi">
       <div class="label"><Tip text={TIPS.mostUnusual}>{mode === 'z' ? 'Most unusual move' : 'Biggest move'}</Tip></div>
@@ -57,7 +67,11 @@
     </div>
     <div class="kpi">
       <div class="label"><Tip text={TIPS.upAfterMonth}>Up after one month</Tip></div>
-      <div class="big" style:color="var(--rose)">{upAfterMonth} <small>of {n}</small></div>
+      {#if nMonth}
+        <div class="big" style:color="var(--rose)">{upAfterMonth} <small>of {nMonth}</small></div>
+      {:else}
+        <div class="big na">n/a <small>not enough trading days yet</small></div>
+      {/if}
     </div>
   </div>
 
@@ -81,7 +95,7 @@
   <div class="controls">
     <span class="label"><Tip text={TIPS.windows}>Show reaction at</Tip></span>
     {#each event.windows as w, i}
-      <button class="seg blue" aria-pressed={i === win} onclick={() => onwin(i)}>{w}</button>
+      <button class="seg blue" aria-pressed={i === win} disabled={!ready[i]} title={ready[i] ? undefined : 'Not enough trading days since the event yet'} onclick={() => onwin(i)}>{w}</button>
     {/each}
     <span class="right">
       <button class="seg" aria-pressed={view === 'map'} onclick={() => onview('map')}>World map</button>
@@ -100,7 +114,7 @@
 
   <div class="legend mono">
     <span>Fell</span>
-    {#each ['#F5455A', '#B3303C', '#3A3D43', '#2A66DB', '#3B82F6'] as c}<i style:background={c}></i>{/each}
+    {#each ['#F5455A', '#B3303C', '#3A3D43', '#2A66DB', '#4C8BFF'] as c}<i style:background={c}></i>{/each}
     <span>Rose</span>
     <span class="legnote">{mode === 'z' ? 'Colour shows how unusual the move is for each country.' : 'Colour shows the raw percent move.'}</span>
   </div>
@@ -122,6 +136,7 @@
   .big { margin-top: 6px; font-weight: 700; font-size: 28px; letter-spacing: -0.02em; }
   .big small { font-size: 13px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
   .nowrap { white-space: nowrap; font-size: 24px; }
+  .big.na { color: var(--muted); }
   .mono { font-family: var(--mono); font-size: 13px; font-weight: 500; }
   .trace { background: var(--page); border-radius: 4px; padding: 10px 12px 8px; }
   .tracehead { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; text-transform: none; }

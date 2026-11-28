@@ -19,6 +19,7 @@
   let selected = $state('JP');
   let zoomed = $state(false);
   let countryDetail = $state<CountryDetail | null>(null);
+  let countryError = $state('');
 
   const toggleTips = () => prefs.setHelpTips(!prefs.helpTips);
 
@@ -33,7 +34,13 @@
   async function load(id: string) {
     eventId = id;
     try {
-      detail = await getEvent(id);
+      const d = await getEvent(id);
+      // An unknown country (e.g. from a deep link) falls back to the first one, so the panel
+      // and its per-country request always agree.
+      if (!d.countries.some((c) => c.code === selected) && d.countries.length) selected = d.countries[0].code;
+      // A recent event may not have data for the chosen window yet.
+      if (!d.countries.some((c) => c.moves[win] != null)) win = 0;
+      detail = d;
     } catch (e) {
       error = String(e);
     }
@@ -62,7 +69,10 @@
     const id = eventId, code = selected;
     if (!id || !detail) return;
     countryDetail = null;
-    getCountry(id, code).then((d) => { if (id === eventId && code === selected) countryDetail = d; }).catch(() => {});
+    countryError = '';
+    getCountry(id, code)
+      .then((d) => { if (id === eventId && code === selected) countryDetail = d; })
+      .catch((e) => { if (id === eventId && code === selected) countryError = `Could not load this country's details (${e}).`; });
   });
 
   const country = $derived(detail?.countries.find((c) => c.code === selected) ?? detail?.countries[0]);
@@ -103,7 +113,7 @@
         onpick={(code, zoom) => { selected = code; zoomed = zoom; }}
         onzoomout={() => (zoomed = false)}
       />
-      <CountryPanel event={detail} {country} detail={countryDetail} {win} {mode} />
+      <CountryPanel event={detail} {country} detail={countryDetail} failed={countryError} {win} {mode} />
     </div>
   {/if}
 </div>

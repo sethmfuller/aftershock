@@ -19,7 +19,7 @@ unofficial chart endpoint: fine for development, not for a public launch.
 
 - `npm run build` makes a static site in web/build; `npm run map` regenerates web/src/lib/geo.json from world-atlas.
 - Deep links for testing: `/?event=e1&sel=JP&zoom=1&view=tiles&win=1&mode=raw`.
-- Not built yet (shown as labeled empty states): company markers, why-it-moved text, sources.
+- Not built yet (shown as a labeled empty state): company markers on the zoomed map. Why-it-moved text is built but none has been generated, so the panel shows an empty state.
 
 ## Step 4a: attribution (contributors)
 
@@ -38,7 +38,8 @@ Restart the API afterwards (results are cached). Until a file is loaded the pane
 
 The model sees only the measured moves, the top contributors and the event's source titles. Its answer must be
 JSON with a label (likely cause / possible cause / no clear cause) and cited source numbers, and code then rejects
-anything with a number that is not in the evidence, a cause label with no cited source, or a bad citation.
+anything with a number that is not in the evidence, a number whose direction (up or down) contradicts the evidence,
+a cause label with no cited source, a bad citation, or an answer cut off at the token limit.
 Rejected answers are stored but never shown. Answers go stale (and stop showing) if the evidence changes.
 Explanations are read from the database on each request, so no restart is needed after generating them.
 

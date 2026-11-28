@@ -53,7 +53,7 @@ File: `backend/metrics.py`. Pure functions over sorted lists of `(date, adj_clos
 
 **Unusualness** (`unusualness`). `z = move / (vol x sqrt(k))`, where `k` is the window's trading-day offset (1, 2, 6, 22). Shown as "4.1x a normal swing"; sign is kept. Scaling by `sqrt(k)` assumes independent daily moves, which is a simplification for the longer windows.
 
-**Event magnitude** (`event_magnitude`). `min(9.9, 3.6 + 1.5 x mean(|z_event_day|))` over all countries with a value. `magnitude_label`: below 5 Minor, below 6 Moderate, below 7 Strong, below 8 Major, otherwise Great. Observed values for the first six events: 4.6 to 9.8 (e7 is 5.7), with COVID at 9.8, close to the cap.
+**Event magnitude** (`event_magnitude`). `min(9.9, 3.6 + 1.5 x mean(|z_event_day|))` over all countries with a value. `magnitude_label`: below 5 Minor, below 6 Moderate, below 7 Strong, below 8 Major, otherwise Great. Observed values for the first six events: 4.6 to 9.8, with COVID at 9.8, close to the cap; e7 is 5.7 and e8 is 6.8.
 
 **Daily trace** (`daily_trace(series, event_date, vol, before=10, after=30)`). For each trading day from 10 before to 30 after the event (41 points), returns `offset` (0 is the event day), `date`, `z` (that day's return divided by `vol`, signed) and `cum` (percent move since the pre-event close; 0 before the event). Returns an empty list if the event is outside the data.
 
@@ -105,7 +105,7 @@ File: `backend/explain.py`; script `scripts/generate_explanations.py`.
 
 **Prompt rules** (`SYSTEM`). Use only the evidence; every number must appear in it; no outside facts; label as `likely cause` only if a cited source title directly names the driver, `possible cause` if consistent but not established, else `no clear cause` and say so; do not claim contributions add up to the ETF move; two to three plain sentences; no hype, advice or predictions; cite the source indices relied on.
 
-**Request.** `client.messages.create` with model `claude-opus-5-5` by default (`--model` overrides), `max_tokens=2000`, the system prompt, one user message holding the evidence, and `output_config.format` set to a JSON schema: `label` (enum of the three labels), `text`, `cited_sources` (list of integers). Sampling parameters are not set.
+**Request.** `client.messages.create` with model `claude-opus-5-5` by default (`--model` overrides), `max_tokens=16000` (`MAX_TOKENS`; Opus 5.5 always thinks and thinking counts toward the limit), the system prompt, one user message holding the evidence, and `output_config` with `effort: "medium"` (`EFFORT`, set explicitly) and `format` set to a JSON schema: `label` (enum of the three labels), `text`, `cited_sources` (list of integers). Sampling parameters are not set.
 
 **Checks** (`validate`). The answer is accepted only if all of these hold, otherwise it is stored as `rejected` and never shown:
 
@@ -113,10 +113,11 @@ File: `backend/explain.py`; script `scripts/generate_explanations.py`.
 - the text is not empty;
 - every cited index is an integer within the source list;
 - a `likely cause` or `possible cause` label cites at least one source, and `no clear cause` cites none;
-- every number in the text appears in the evidence within 0.05 (years, "Aug 5"-style dates and whole numbers up to 31 are exempt).
-A refusal (`stop_reason == "refusal"`) or invalid JSON is also stored as `rejected`.
+- every number in the text appears in the evidence within 0.05. Exempt: years, month-name dates such as "Aug 5" (but not "Aug 5.3"), and whole numbers up to 31 that are not followed by a unit. A number followed by `%`, percent, points, pts, x or times is always checked, however small. The allowed set leaves out source index numbers and the digits of ISO dates in the evidence;
+- direction: a number that matches a signed evidence value (the move, times normal swing, a company move or contribution) and no unsigned one (normal swing, fund weight) must not contradict its sign. The sign claimed is a `+` or `-` directly before the number, otherwise the nearest up or down word (rose, gained, fell, dropped, lower and so on) within the 8 words before it in the same sentence. No direction word means no claim.
+A refusal (`stop_reason == "refusal"`), a cut-off answer (`stop_reason == "max_tokens"`) or invalid JSON is also stored as `rejected`.
 
-The checks catch invented numbers and unsupported labels. They cannot catch a fluent but wrong claim, so the output should be read by a person.
+The checks catch invented numbers, reversed directions and unsupported labels. They cannot catch a fluent but wrong claim, so the output should be read by a person.
 
 **Staleness.** Each stored answer has `input_hash`, a SHA-256 prefix over the evidence, model and system prompt. The API recomputes the hash and shows the text only if it matches; if holdings, sources, numbers, model or prompt changed, the API reports that regeneration is needed.
 
@@ -150,11 +151,11 @@ Consequence of the caches: restart the API after changing prices or holdings. Ex
 
 ## 10. Front end
 
-Stack: SvelteKit 3, Svelte 5 (runes), TypeScript strict, `adapter-static` with an SPA fallback, `ssr = false`. Config is in `vite.config.ts` (the adapter, a `$lib` alias, and the `/api` proxy to port 8000). Fonts load from Google Fonts in `app.html`.
+Stack: SvelteKit 3, Svelte 5 (runes), TypeScript strict, `adapter-static` with an SPA fallback, `ssr = false`. Config is in `vite.config.ts` (the adapter, a `$lib` alias, and the `/api` proxy to port 8000). SvelteKit 3 warns that the `alias` option is deprecated in favour of package.json subpath imports; it has no built-in `$lib`, so removing the alias without renaming the imports breaks the build. Fonts load from Google Fonts in `app.html`.
 
 ### State and data flow
 
-`routes/+page.svelte` owns all state: `events`, `eventId`, `detail`, `countryDetail`, `win` (0 to 3), `mode` (`z` or `raw`), `view` (`map` or `tiles`), `selected` (default `JP`), `zoomed`. On mount it loads the list, then the first event. An `$effect` fetches the selected country's detail whenever the event or country changes. Optional deep links: `?event=e1&sel=JP&zoom=1&view=tiles&win=1&mode=raw`. The header has a square "?" button (right of the data tag; on screens under 600px the tag and button sit on their own full-width row) that toggles help tips; pressing `?` anywhere outside a text field does the same. The button has its own always-on tip saying what it does and the current state. State is in `lib/prefs.svelte.ts`: default on, except off when the system asks for reduced motion and nothing is saved; a saved choice always wins; remembered in the browser's localStorage under `aftershock.helpTips`, read on mount; storage failures are ignored). When off, `Tip` shows no popover and drops its dotted underline, help cursor and extra tab stop.
+`routes/+page.svelte` owns all state: `events`, `eventId`, `detail`, `countryDetail`, `win` (0 to 3), `mode` (`z` or `raw`), `view` (`map` or `tiles`), `selected` (default `JP`), `zoomed`. On mount it loads the list, then the first event. An `$effect` fetches the selected country's detail whenever the event or country changes; if that request fails, `countryError` is passed to the panel as `failed` and shown in place of "Loading…". Optional deep links: `?event=e1&sel=JP&zoom=1&view=tiles&win=1&mode=raw`. When an event loads, an unknown `selected` code falls back to the first country, and a window with no data for any country falls back to the event day. The header has a square "?" button (right of the data tag; on screens under 600px the tag and button sit on their own full-width row) that toggles help tips; pressing `?` anywhere outside a text field does the same. The button has its own always-on tip saying what it does and the current state. State is in `lib/prefs.svelte.ts`: default on, except off when the system asks for reduced motion and nothing is saved; a saved choice always wins; remembered in the browser's localStorage under `aftershock.helpTips`, read on mount; storage failures are ignored). When off, `Tip` shows no popover and drops its dotted underline, help cursor and extra tab stop.
 
 ### Components (`src/lib/components`)
 
@@ -163,7 +164,7 @@ Stack: SvelteKit 3, Svelte 5 (runes), TypeScript strict, `adapter-static` with a
 | `EventList.svelte` | Left pane: category chips, event cards with date, serif title, magnitude badge, mirrored envelope trace, "N of 23 fell · largest fall XX -N.N%". |
 | `Tip.svelte` | Respects the header toggle. Hover, keyboard-focus and tap tip (260px popover, fixed position so scrolling panes do not clip it, hides on scroll or Escape). Wraps a label or button; `focusable={false}` when the child is already focusable. |
 | `lib/tips.ts` | The tip wording, one entry per label (magnitude, fell, largest fall, normal swing, windows, measure modes, how unusual, reaction over time, why it moved, contributors, ETF). Update it with the formulas in section 4. |
-| `EventCenter.svelte` | Centre pane: headline and note, three KPIs, world trace with window markers, window and view and measure controls, map or tiles, legend, method note. |
+| `EventCenter.svelte` | Centre pane: headline and note, three KPIs, world trace with window markers, window and view and measure controls, map or tiles, legend, method note. "Fell at this point" and "Up after one month" count only countries with a value for that window ("N of M"); with none they show "n/a, not enough trading days yet", and window buttons with no data are disabled. |
 | `WorldMap.svelte` | The map (below). |
 | `TileGrid.svelte` | 14-column tile grid, positions from `layout.ts`. |
 | `CountryPanel.svelte` | Right pane: move, "how unusual" gauge, reaction over time, why it moved, contributors, sources. |
@@ -207,7 +208,7 @@ From `aftershock-mock.dc.html` and the brief. Flat design on a gray base: page `
 | `tests/test_backend.py` | Window moves (base is the close before the event), unusualness, `sqrt` window scaling, insufficient history giving `None`, magnitude and labels; idempotent upserts; incremental fetch and failure handling with a fake provider; Yahoo parsing (null closes, timezone offset, error payload). `daily_trace` and `world_trace` have no direct unit tests; they are exercised only through the API test. |
 | `tests/test_api.py` | Endpoints against a synthetic database: list ordering, event shape, sources present and unchecked, contributors `ok` and `unavailable`, 404s. |
 | `tests/test_holdings.py` | iShares CSV and `.xls` parsing, symbol mapping, bad file, contribution ranking, skipping holdings with no prices. |
-| `tests/test_explain.py` | Evidence contents, accepted and rejected answers (invented number, cause without source, bad index, refusal, bad JSON), request shape, hash changes. |
+| `tests/test_explain.py` | Evidence contents, accepted and rejected answers (invented number, small invented measurement, wrong direction, nearest direction word, number after a month or capitalised word, cause without source, bad index, refusal, cut-off answer, bad JSON), request shape (model, schema, effort, max_tokens), hash changes. |
 
 All tests run offline with no API key. Front end: `npm run check` and `npm run build`.
 
@@ -218,9 +219,9 @@ All tests run offline with no API key. Front end: `npm run check` and `npm run b
 | Symbols | ETFs trade in US hours; Asian and European reactions can be a day late or early. |
 | Provider | Unofficial endpoint; licensing unresolved. |
 | Metrics | `sqrt(k)` scaling assumes independent daily moves; volatility uses a trailing year before the event, so a calm prior year inflates `z`. |
-| Events | Six events; dates and summaries unverified. |
+| Events | Eight events; dates and summaries unverified. e7 and e8 are recent, so their later windows have no data yet (the UI shows n/a and disables those window buttons). |
 | Sources | All unchecked; some titles reconstructed from URLs; no primary sources yet. |
-| Holdings | Three countries; top 10 holdings priced; weights are current, not as of the event; local-currency moves; personal, non-commercial licence. |
+| Holdings | Four funds (EWJ, EWY, EWT, SPY); top 10 holdings priced; weights are current, not as of the event; local-currency moves; personal, non-commercial licence. |
 | Explanations | Not yet generated; titles only (articles not read); the checks cannot catch a plausible wrong claim; no refusal fallback; event day only. |
 | API | Single-process caches; CORS fixed to localhost; no auth or rate limiting. |
 | Front end | No company markers on the zoomed map; no end-to-end tests; the dev server rendered blank in a headless browser test (the production build worked), so check `npm run dev` in a normal browser. |

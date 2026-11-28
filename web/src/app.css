@@ -13,6 +13,7 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .seg { padding: 8px 14px; border-radius: 4px; font-family: var(--mono); font-size: 12px; min-height: 36px; background: var(--page); color: var(--soft); border: 1px solid var(--outline); }
 .seg[aria-pressed='true'] { background: var(--text); color: var(--page); border-color: var(--text); }
 .seg.blue[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); }
+.seg:disabled { opacity: 0.4; cursor: not-allowed; }
 
 /* Scrollbars are hidden everywhere; scrolling still works. */
 * { scrollbar-width: none; }

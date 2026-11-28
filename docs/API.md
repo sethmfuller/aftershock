@@ -205,7 +205,7 @@ One country's reaction to one event, with the pieces that depend on extra data.
 
 Two possible shapes, distinguished by `status`.
 
-When holdings and company prices exist for the country's fund (currently Japan, Korea and Taiwan):
+When holdings and company prices exist for the country's fund (currently Japan, Korea, Taiwan and the United States: EWJ, EWY, EWT, SPY):
 
 | Field | Type | Meaning |
 | --- | --- | --- |

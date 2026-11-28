@@ -16,11 +16,11 @@ Clarified decisions:
 
 - Daily prices for 23 country ETFs, 2019 to now, in SQLite.
 - Metrics: window moves, unusualness vs normal volatility, event magnitude, daily traces.
-- Six curated events with linked sources (all unverified).
+- Eight curated events with linked sources (all unverified).
 - FastAPI server (3 read-only endpoints) and SvelteKit app (list, map, tiles, country panel).
-- Holdings and contributions for Japan, Korea and Taiwan only.
+- Holdings and contributions for Japan, Korea, Taiwan and the United States only.
 - AI explanation pipeline with code checks. Built and tested with a fake client. Nothing generated yet.
-- 26 offline tests; svelte-check clean.
+- 33 offline tests; svelte-check clean.
 
 ## Stages
 

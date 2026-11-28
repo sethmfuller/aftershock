@@ -25,7 +25,7 @@ SOURCES = {
         src("Yahoo Finance UK", "Pound falls to 37-year low against dollar as mini-budget puts markets in spin", "https://uk.finance.yahoo.com/news/pound-falls-37-low-against-130631650.html"),
         src("Fortune", "Liz Truss, UK government, recession, spending, taxes, borrowing, pound, gilts", "https://fortune.com/2022/09/23/liz-truss-uk-government-recession-spending-taxes-borrowing-pound-gilts/", "2022-09-23"),
         src("Al Jazeera", "BoE says monitoring markets 'very closely' after pound plunges", "https://www.aljazeera.com/economy/2022/9/26/boe-says-monitoring-markets-very-closely-after-pound-plunges", "2022-09-26"),
-        src("Wikipedia", "September 2022 United Kingdom mini-budget", "https://wikipedia.com/wiki/Truss%27s_mini-budget"),
+        src("Wikipedia", "September 2022 United Kingdom mini-budget", "https://en.wikipedia.org/wiki/Truss%27s_mini-budget"),
     ],
     "e4": [
         src("CNBC", "Global markets roiled as Russia invades Ukraine", "https://www.cnbc.com/2022/02/24/global-markets-roiled-as-russia-invades-ukraine.html", "2022-02-24"),
@@ -41,7 +41,7 @@ SOURCES = {
         src("Fortune", "Silicon Valley Bank seized by regulators", "https://fortune.com/2023/03/10/silicon-valley-bank-seized-regulators-bank-failure/", "2023-03-10"),
         src("CBC", "Silicon Valley Bank collapse marks 2nd biggest bank failure in U.S. history", "https://www.cbc.ca/lite/story/1.6775730"),
         src("RTHK", "Markets in turmoil as US closes Silicon Valley Bank", "https://news.rthk.hk/rthk/en/component/k2/1691461-20230311.htm", "2023-03-11"),
-        src("Wikipedia", "Collapse of Silicon Valley Bank", "https://en.wikipedia.com/wiki/Silicon_Valley_Bank_collapse"),
+        src("Wikipedia", "Collapse of Silicon Valley Bank", "https://en.wikipedia.org/wiki/Silicon_Valley_Bank_collapse"),
     ],
     "e7": [
         src("CNBC", "Anthropic IPO takeaways: ANT debuts with $1.8 trillion market cap in landmark moment for AI", "https://www.cnbc.com/2026/11/19/anthropic-ipo-ant-live-updates.html", "2026-11-19"),

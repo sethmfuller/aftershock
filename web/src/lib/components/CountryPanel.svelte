@@ -4,9 +4,11 @@
   import Tip from './Tip.svelte';
   import { metricText, pct1, pct2, signedLine, toneFor, type Mode } from '$lib/format';
 
-  let { event, country, detail, win, mode }: {
-    event: EventDetail; country: CountryReaction; detail: CountryDetail | null; win: number; mode: Mode;
+  let { event, country, detail, failed = '', win, mode }: {
+    event: EventDetail; country: CountryReaction; detail: CountryDetail | null; failed?: string; win: number; mode: Mode;
   } = $props();
+  // Shown while the per-country request is pending, or why it failed.
+  const pending = $derived(failed || 'Loading…');
   const contrib = $derived(detail?.contributors);
   const expl = $derived(detail?.explanation);
   const items = $derived(contrib?.status === 'ok' ? contrib.by_window[win] ?? [] : []);
@@ -72,7 +74,7 @@
       {/if}
       <p class="small">{expl.detail} Model: {expl.model}.</p>
     {:else}
-      <div class="empty">{expl?.detail ?? 'Loading…'} Nothing is stated as a cause without evidence.</div>
+      <div class="empty">{expl?.detail ?? pending} Nothing is stated as a cause without evidence.</div>
     {/if}
   </div>
 
@@ -89,7 +91,7 @@
     {:else if contrib?.status === 'ok'}
       <div class="empty">No company price data for this window.</div>
     {:else}
-      <div class="empty">{contrib?.detail ?? 'Loading…'} Few companies from some countries trade on US exchanges, so this needs a holdings file for the ETF.</div>
+      <div class="empty">{contrib?.detail ?? pending} Few companies from some countries trade on US exchanges, so this needs a holdings file for the ETF.</div>
     {/if}
   </div>
 

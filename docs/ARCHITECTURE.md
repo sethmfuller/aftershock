@@ -133,13 +133,13 @@ The API uses in-process `lru_cache` for computed events, price series and holdin
 - **Attribution does not sum to the ETF move.** Company moves use home-exchange closes in local currency; the ETF is in US dollars and trades in US hours. The UI states this.
 - **Licensing.** Yahoo's endpoint is unofficial. The iShares files are marked for personal, non-commercial use and must not be redistributed. Free data tiers are non-commercial. All must be resolved before any public launch.
 - **Coverage.** Holdings are loaded for three of 23 countries (Japan, Korea, Taiwan), top 10 holdings each. Explanations have not been generated yet.
-- **Events.** Six events; dates and summaries need verification; every source link is marked unchecked until a person verifies it.
+- **Events.** Eight events; dates and summaries need verification; every source link is marked unchecked until a person verifies it.
 
 ## 9. Testing and quality gates
 
 | Layer | How |
 | --- | --- |
-| Backend logic | `python -m unittest discover -s tests` (26 offline tests: metrics, provider parsing, API with a synthetic database, holdings parsing, explanation checks with a fake model client). |
+| Backend logic | `python -m unittest discover -s tests` (33 offline tests: metrics, provider parsing, API with a synthetic database, holdings parsing, explanation checks with a fake model client). |
 | Front end | `cd web && npm run check` (svelte-check, TypeScript strict) and `npm run build`. |
 | Data sanity | `scripts/check_events.py` prints each event's reaction table for comparison with what actually happened. |
 

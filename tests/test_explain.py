@@ -47,6 +47,43 @@ class ExplainTest(unittest.TestCase):
         self.assertEqual(r["status"], "rejected")
         self.assertTrue(any("12.4" in p for p in r["problems"]))
 
+    def test_small_invented_measurement_rejected(self):
+        # Whole numbers up to 31 used to be exempt, so "fell 8%" slipped through.
+        for text in ("Japan fell 8% on the day.", "Japan fell 5 percent.", "The move was 3 times normal.",
+                     "Mitsubishi UFJ took off 2 points."):
+            r = self.run_one({"label": "no clear cause", "cited_sources": [], "text": text})
+            self.assertEqual(r["status"], "rejected", text)
+
+    def test_small_whole_counts_still_allowed(self):
+        r = self.run_one({"label": "no clear cause", "cited_sources": [],
+                          "text": "Japan fell 1.9% on Aug 5, one of 3 Asian markets to fall. The evidence does not say why."})
+        self.assertEqual(r["status"], "ok", r["problems"])
+
+    def test_wrong_direction_rejected(self):
+        for text in ("Japan rose 1.9% on the day.", "Japan gained 1.89%.", "Japan moved +1.9%.",
+                     "Japan fell 1.9%. Mitsubishi UFJ rose 17.8%."):
+            r = self.run_one({"label": "no clear cause", "cited_sources": [], "text": text})
+            self.assertEqual(r["status"], "rejected", text)
+            self.assertTrue(any("wrong direction" in p for p in r["problems"]), (text, r["problems"]))
+
+    def test_direction_uses_nearest_word(self):
+        ev = dict(COUNTRY, moves=[1.5, 0, 0, 0], z=[1.2, 0, 0, 0])
+        r = explain.explain(FakeClient({"label": "no clear cause", "cited_sources": [],
+                                        "text": "Although Mitsubishi UFJ fell 17.8%, Japan rose 1.5%, 1.2 times its normal swing."}),
+                            EVENT, ev, CONTRIB)
+        self.assertEqual(r["status"], "ok", r["problems"])
+
+    def test_number_after_capitalised_word_still_checked(self):
+        r = self.run_one({"label": "no clear cause", "cited_sources": [], "text": "Taiwan 12.3 points lower."})
+        self.assertEqual(r["status"], "rejected")
+        r = self.run_one({"label": "no clear cause", "cited_sources": [], "text": "On Aug 12.3 percent fell."})
+        self.assertEqual(r["status"], "rejected")
+
+    def test_cut_off_answer_rejected(self):
+        r = self.run_one({"label": "no clear cause", "cited_sources": [], "text": "x"}, stop="max_tokens")
+        self.assertEqual(r["status"], "rejected")
+        self.assertIn("cut off", r["problems"][0])
+
     def test_cause_without_source_rejected(self):
         r = self.run_one({"label": "likely cause", "cited_sources": [], "text": "Japan fell 1.9%."})
         self.assertEqual(r["status"], "rejected")
@@ -71,6 +108,8 @@ class ExplainTest(unittest.TestCase):
         kw = c.calls[0]
         self.assertEqual(kw["model"], "claude-opus-5-5")
         self.assertEqual(kw["output_config"]["format"]["type"], "json_schema")
+        self.assertEqual(kw["output_config"]["effort"], "medium")
+        self.assertGreaterEqual(kw["max_tokens"], 16000)
         self.assertNotIn("temperature", kw)
 
     def test_hash_changes_with_evidence(self):
