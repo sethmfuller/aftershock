@@ -126,6 +126,25 @@ class YahooParseTests(unittest.TestCase):
 
 
 class DefaultTargetTest(unittest.TestCase):
+    def test_with_holdings_adds_stored_company_symbols_only(self):
+        import os
+        import tempfile
+        from backend.symbols import ALL_ETFS
+        path = os.path.join(tempfile.mkdtemp(), "t.db")
+        conn = db.connect(path)
+        for sym in ("SPY", "7203.T", "AAPL"):
+            db.upsert_prices(conn, sym, [{"date": "2024-01-02", "adj_close": 1.0}])
+        conn.close()
+        ran, real_run = [], fetch_history.run
+        fetch_history.run = lambda symbols, start, end, db_path, *a, **k: ran.append(list(symbols)) or []
+        try:
+            fetch_history.main(["--db", path, "--symbols", "SPY", "EWJ", "--with-holdings"])
+            fetch_history.main(["--db", path, "--symbols", "SPY"])
+        finally:
+            fetch_history.run = real_run
+        self.assertEqual(ran[0], ["SPY", "EWJ", "7203.T", "AAPL"])  # SPY is an ETF: not added twice
+        self.assertEqual(ran[1], ["SPY"])
+
     def test_env_overrides_default_for_scripts(self):
         import os
         from scripts import fetch_history

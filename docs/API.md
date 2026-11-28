@@ -205,16 +205,16 @@ One country's reaction to one event, with the pieces that depend on extra data.
 
 Two possible shapes, distinguished by `status`.
 
-When holdings and company prices exist for the country's fund (currently Japan, Korea, Taiwan and the United States: EWJ, EWY, EWT, SPY):
+When holdings and company prices exist for the country's fund (all 23 funds have holdings from SEC Form N-PORT; the United States uses the iShares Core S&P 500 ETF; India and Saudi Arabia have few or no priced companies):
 
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `status` | `"ok"` | |
 | `by_window` | array of 4 arrays | For each window (same order as `moves`), up to five companies ranked by absolute contribution. |
-| `as_of` | string or null | Date of the holdings file. |
-| `source` | string | Where the holdings came from. |
-| `covered_weight` | number | Percent of the fund's weight that has price data (about 30 to 57%, because only the top 10 holdings are priced). |
-| `detail` | string | Caveat: company moves use home-exchange closes, which can be offset by a day from the US-listed ETF, so contributions may not add up to the ETF's move; weights are from the file's date; local-currency moves are not converted to dollars. |
+| `as_of` | string or null | Report date of the N-PORT filing (YYYY-MM-DD). |
+| `source` | string | Citation, for example "SEC Form N-PORT, iShares MSCI Japan ETF, filed 2026-07-27 (accession 0001004726-26-006437)". |
+| `covered_weight` | number | Percent of the fund's weight that has price data (about 8 to 74%, because only the top 10 holdings are priced and some symbols are missing). |
+| `detail` | string | Caveat: company moves use home-exchange closes, which can be offset by a day from the US-listed ETF, so contributions may not add up to the ETF's move; weights come from the fund's quarterly SEC filing (N-PORT), a few months old; local-currency moves are not converted to dollars. |
 
 Each company in `by_window[i]`:
 
@@ -229,7 +229,7 @@ Each company in `by_window[i]`:
 Otherwise (no holdings loaded, or holdings loaded without company prices):
 
 ```json
-{ "status": "unavailable", "items": [], "detail": "No holdings file loaded for EWC." }
+{ "status": "unavailable", "items": [], "detail": "Holdings are loaded for KSA but company prices are not." }
 ```
 
 ### `explanation`
@@ -275,9 +275,9 @@ Explanations describe the **event-day** move only, whichever window the client h
       ],
       "... 3 more windows"
     ],
-    "as_of": "Nov 25, 2026",
-    "source": "iShares MSCI Japan ETF holdings download (fund .xls)",
-    "covered_weight": 29.7,
+    "as_of": "2026-05-31",
+    "source": "SEC Form N-PORT, iShares MSCI Japan ETF, filed 2026-07-27 (accession 0001004726-26-006437)",
+    "covered_weight": 28.2,
     "detail": "Company moves use each company's home-exchange closes, ..."
   },
   "explanation": { "status": "unavailable", "detail": "No explanation has been generated for this country yet." },
@@ -297,7 +297,7 @@ Explanations describe the **event-day** move only, whichever window the client h
 | `GET /api/events/{id}` | `events/{id}.json` |
 | `GET /api/events/{id}/countries/{code}` | `events/{id}/{CODE}.json` (code upper case) |
 
-With `--no-holdings`, `contributors` is `{"status": "hidden", "items": [], "detail": "Company contributions are not shown in this release."}` for every country that has holdings loaded. An explanation that was written from contributor evidence (its text may name companies) becomes `{"status": "hidden", "detail": "..."}` too. Countries without holdings, and explanations written without contributors, are unchanged. `hidden` is only produced by the export, never by the live API.
+The public site is exported with contributors (all from SEC Form N-PORT). With `--no-holdings`, `contributors` is `{"status": "hidden", "items": [], "detail": "Company contributions are not shown in this release."}` for every country that has holdings loaded. An explanation that was written from contributor evidence (its text may name companies) becomes `{"status": "hidden", "detail": "..."}` too. Countries without holdings, and explanations written without contributors, are unchanged. `hidden` is only produced by the export, never by the live API.
 
 ---
 

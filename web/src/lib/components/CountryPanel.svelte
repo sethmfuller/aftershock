@@ -89,13 +89,13 @@
           <span class="mono" style:color={toneFor(it.contribution)}>{it.contribution >= 0 ? '+' : '-'}{Math.abs(it.contribution).toFixed(2)} pts</span>
         </div>
       {/each}
-      <p class="small">Fund weight × company move, in percentage points of the fund. Holdings as of {contrib.as_of ?? 'an unknown date'}, from {contrib.source}. {contrib.detail}</p>
+      <p class="small">Fund weight × company move, in percentage points of the fund. Companies with price data cover {contrib.covered_weight.toFixed(0)}% of the fund. Holdings as of {contrib.as_of ?? 'an unknown date'}, from {contrib.source}. {contrib.detail}</p>
     {:else if contrib?.status === 'ok'}
       <div class="empty">No company price data for this window.</div>
     {:else if contrib?.status === 'hidden'}
       <div class="empty">{contrib.detail}</div>
     {:else}
-      <div class="empty">{contrib?.detail ?? pending} Few companies from some countries trade on US exchanges, so this needs a holdings file for the ETF.</div>
+      <div class="empty">{contrib?.detail ?? pending} Company contributions need both the fund's holdings and the companies' own price history.</div>
     {/if}
   </div>
 

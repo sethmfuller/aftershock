@@ -1,7 +1,7 @@
 name: Refresh data and deploy
 
-# Reads the data from Firestore, exports it as static JSON (no company holdings), builds the site and
-# deploys it to Firebase Hosting. Setup (service account secret) is in docs/RUNNING.md.
+# Reads the data from Firestore, exports it as static JSON (company contributions come only from SEC
+# Form N-PORT, which is public information), builds the site and deploys it to Firebase Hosting. Setup (service account secret) is in docs/RUNNING.md.
 on:
   push:
     branches: [main]
@@ -61,15 +61,16 @@ jobs:
 
       - name: Fetch new prices into Firestore
         if: github.event_name == 'schedule' || inputs.fetch_prices
-        run: python scripts/fetch_history.py --db "$AFTERSHOCK_DB"
+        run: python scripts/fetch_history.py --db "$AFTERSHOCK_DB" --with-holdings
 
-      - name: Export static data (no holdings)
-        run: python scripts/export_static.py --no-holdings
+      - name: Export static data
+        run: python scripts/export_static.py
 
-      - name: Refuse to publish company holdings
+      - name: Refuse to publish holdings from any source except SEC Form N-PORT
         run: |
-          if grep -rl '"by_window"' web/static/data; then
-            echo "::error::Exported data contains company contributors"; exit 1
+          bad=$(grep -rhoE '"source":"[^"]*"' web/static/data | sort -u | grep -v '^"source":"SEC Form N-PORT' || true)
+          if [ -n "$bad" ]; then
+            echo "::error::Exported contributors cite a source other than SEC Form N-PORT: $bad"; exit 1
           fi
 
       - name: Build site

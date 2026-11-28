@@ -7,7 +7,7 @@ Aftershock shows how the world's stock markets reacted to major world events. Pi
 - **Events** with an earthquake-style magnitude: how unusual the day was across all 23 markets, on average.
 - **A world map or tile grid** coloured by each country's move, either as a raw percent change or as how unusual it was compared with that country's normal daily swing.
 - **A world "aftershock" trace**: the average size of the moves in the days around the event.
-- **A country panel** with the move, a gauge of how unusual it was, the reaction over time, the companies that contributed most (where holdings data is loaded), an AI-written note on why it may have moved, and the news sources for the event.
+- **A country panel** with the move, a gauge of how unusual it was, the reaction over time, the companies that contributed most (from SEC Form N-PORT fund holdings), an AI-written note on why it may have moved, and the news sources for the event.
 
 ## How it works
 

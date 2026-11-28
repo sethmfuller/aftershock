@@ -45,7 +45,7 @@ One-time setup (you):
 
 Then, for example:
 
-    AFTERSHOCK_DB=firestore://aftershock-8ada2 .venv/bin/python scripts/export_static.py --no-holdings
+    AFTERSHOCK_DB=firestore://aftershock-8ada2 .venv/bin/python scripts/export_static.py
     .venv/bin/python scripts/fetch_history.py --db firestore://aftershock-8ada2
 
 An export from Firestore takes about a minute. Free quota (Spark): 50,000 reads and 20,000 writes a day. A daily fetch uses about 63 reads and 126 writes; an export about 70 reads.
@@ -64,20 +64,31 @@ If Yahoo blocks the runner, the fetch step fails and nothing deploys; the site k
 
 No server is needed online. Export the data, build in static mode, then deploy:
 
-    .venv/bin/python scripts/export_static.py --no-holdings     # writes web/static/data/ (git-ignored)
+    .venv/bin/python scripts/export_static.py                   # writes web/static/data/ (git-ignored)
     cd web && npm run build:public                              # site plus data in web/build
     cd .. && firebase deploy --only hosting                     # you run this; needs the Firebase CLI and login
 
-Use `--no-holdings` for any public release (company contributions are hidden until licensing is settled). Options: `--out`, `--db`. `.firebaserc` names the Firebase project; change it to deploy somewhere else. Re-run all three steps whenever prices, events or explanations change. Plain `npm run build` still reads `/api` at runtime, but it also copies any exported `static/data` into `build/`.
+`--no-holdings` leaves out company contributions (and explanations written from them) if you ever need that. Options: `--out`, `--db`. `.firebaserc` names the Firebase project; change it to deploy somewhere else. Re-run all three steps whenever prices, events or explanations change. Plain `npm run build` still reads `/api` at runtime, but it also copies any exported `static/data` into `build/`.
 
 ## Holdings (company contributions)
 
-Contribution = fund weight x company move. Download the fund's holdings file yourself from the provider (for example "Download holdings" on an iShares fund page; `.csv` or `.xls`), then:
+Contribution = fund weight x company move. Holdings come from SEC Form N-PORT, which is public information. Quarterly, about when a new data set appears:
 
-    python3 scripts/import_holdings.py EWJ ~/Downloads/EWJ_holdings.csv --source "iShares EWJ holdings download"
-    python3 scripts/import_holdings.py EWJ --fetch-prices --top 10     # prices for the top 10 holdings
+1. In a browser open https://www.sec.gov/data-research/sec-markets-data/form-n-port-data-sets and download the newest quarter (a ZIP of about 440 MB). The SEC blocks scripted downloads. Keep it in its own folder, for example `~/Downloads/nport/`.
+2. Read it and map symbols without writing anything, to check:
 
-Options: `--start` (default 2019-01-01), `--db`. Restart the API afterwards. Countries without a holdings file show an empty state.
+        .venv/bin/python scripts/import_nport.py ~/Downloads/nport/2026q3_nport.zip --dry-run
+
+3. Import it, fetch the company prices, then copy to the cloud copy:
+
+        .venv/bin/python scripts/import_nport.py ~/Downloads/nport/2026q3_nport.zip --fetch-prices
+        .venv/bin/python scripts/migrate_to_firestore.py firestore://aftershock-8ada2
+
+`DATASET` may be the ZIP or the extracted folder. Options: `--etf EWJ EWY` (only those funds), `--top N` (how many of the largest holdings get a price symbol, default 10), `--db`. Reading takes a few minutes, mapping about a minute (OpenFIGI allows 25 requests a minute) and fetching prices a few more. Each fund's stored holdings are replaced by its latest filing in the data set. Restart the API afterwards. A fund with no filing in the data set is reported and left unchanged.
+
+The daily workflow keeps the company prices current (`fetch_history.py --with-holdings`). Only the weights need the quarterly import.
+
+The older importer (`scripts/import_holdings.py`, for a fund provider's own CSV or `.xls`) is for private use only: iShares terms do not allow publishing that data, and the deploy workflow refuses to publish any holding whose source is not SEC Form N-PORT.
 
 ## AI explanations
 

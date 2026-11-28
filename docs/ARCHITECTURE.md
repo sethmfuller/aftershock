@@ -19,13 +19,14 @@ It is an **event explorer on daily history** (v1). Live streaming is v2 and is n
 flowchart LR
   subgraph External
     Y[Yahoo chart endpoint<br/>daily prices]
-    I[iShares holdings files<br/>downloaded by a person]
+    I[SEC Form N-PORT data sets<br/>downloaded by a person]
+    FG[OpenFIGI<br/>ISIN to ticker]
     A[Anthropic API<br/>explanations]
   end
 
   subgraph Offline scripts
     F[fetch_history.py]
-    H[import_holdings.py]
+    H[import_nport.py]
     G[generate_explanations.py]
   end
 
@@ -45,6 +46,7 @@ flowchart LR
 
   Y --> F --> DB
   I --> H --> DB
+  FG --> H
   A <--> G --> DB
   DB --> API
   API --- M
@@ -67,7 +69,7 @@ Two principles shape everything:
 | Store | `backend/db.py`, `backend/firestore_store.py`, `data/aftershock.db` | Prices, holdings, cached explanations, fetch log. SQLite locally (tests, offline work); Firestore as the cloud copy that CI uses. |
 | Metrics | `backend/metrics.py` | Pure functions: window moves, normal volatility, unusualness, event magnitude, daily traces. No I/O. |
 | Curated content | `backend/events.py` | The eight events, their notes and their linked sources. Code, not database, so it is reviewed in version control. |
-| Holdings and attribution | `backend/holdings.py`, `scripts/import_holdings.py` | Parses fund holdings files; computes contribution = weight x company move. |
+| Holdings and attribution | `backend/nport.py`, `backend/figi.py`, `scripts/import_nport.py`, `backend/holdings.py` | Reads SEC N-PORT holdings, maps ISINs to Yahoo symbols through OpenFIGI, computes contribution = weight x company move. `holdings.py` also holds the older iShares-file parser (private use only). |
 | Explanations | `backend/explain.py`, `scripts/generate_explanations.py` | Builds an evidence packet, calls the model once per country and event, validates the answer, caches it. |
 | API | `backend/api.py` | FastAPI read-only JSON endpoints; computes per-event results once and caches them. |
 | Web app | `web/` | SvelteKit + TypeScript single-page app. Renders list, map, tiles and panels. |
@@ -78,7 +80,7 @@ Two principles shape everything:
 **Ingest (offline, occasional)**
 
 1. `fetch_history.py` requests each ETF's daily history from Yahoo and upserts rows into `prices`.
-2. A person downloads an iShares holdings file; `import_holdings.py` stores it in `holdings` and (with `--fetch-prices`) fetches the top holdings' own price histories into the same `prices` table, keyed by Yahoo symbol such as `7203.T`.
+2. A person downloads the quarterly SEC Form N-PORT ZIP in a browser; `import_nport.py` stores each fund's latest equity holdings in `holdings`, maps the top ones to Yahoo symbols through OpenFIGI and (with `--fetch-prices`) fetches their price histories into the same `prices` table, keyed by Yahoo symbol such as `7203.T`. The daily job refreshes those company prices with `fetch_history.py --with-holdings`.
 3. `generate_explanations.py` builds the evidence for chosen (event, country) pairs, calls the model, checks the answer, and stores it in `explanations`.
 
 **Serve (online, per request)**
@@ -104,7 +106,7 @@ The web app is built as a static site (`adapter-static`, SPA fallback), so in pr
 
 Public site (no server): `scripts/export_static.py` writes the API's responses to `web/static/data/*.json`, `npm run build:public` builds the front end in static mode to read those files, and `firebase.json` serves `web/build` on Firebase Hosting (SPA rewrite to `index.html`). `.firebaserc` names the Firebase project (`aftershock-8ada2`). Nothing is deployed by the scripts; the owner runs `firebase deploy`. Data changes reach the site only by re-exporting, rebuilding and redeploying.
 
-Automated deploy: `.github/workflows/deploy.yml` runs on every push to `main` (except docs), on weekdays at 22:30 UTC, and on demand. It runs the tests and type check, authenticates to Google Cloud with the `GCP_SERVICE_ACCOUNT` secret, fetches new prices into Firestore (scheduled and on-demand runs only), exports from Firestore with `--no-holdings`, fails if any exported file contains `by_window`, builds, and deploys Hosting and the Firestore rules. The data therefore lives in Firestore and the code in git; the owner's computer is needed only to import holdings, run the migration, and review.
+Automated deploy: `.github/workflows/deploy.yml` runs on every push to `main` (except docs), on weekdays at 22:30 UTC, and on demand. It runs the tests and type check, authenticates to Google Cloud with the `GCP_SERVICE_ACCOUNT` secret, fetches new prices into Firestore (scheduled and on-demand runs only), exports from Firestore (company contributions included), fails if any exported holding cites a source other than SEC Form N-PORT, builds, and deploys Hosting and the Firestore rules. The data therefore lives in Firestore and the code in git; the owner's computer is needed only to download a new N-PORT data set and import it (about quarterly), and to review.
 
 The API uses in-process `lru_cache` for computed events, price series and holdings. That is correct for a single process and a read-mostly database, with these consequences:
 
@@ -137,15 +139,15 @@ The API uses in-process `lru_cache` for computed events, price series and holdin
 
 - **Timing.** ETFs trade in US hours, so an Asian market's reaction can appear a day late or early. Example: on 2024-08-05 Taiwan and Korea show the most unusual moves; Japan's ETF had already fallen the days before. The UI states this. A real fix needs local index data (v2).
 - **Attribution does not sum to the ETF move.** Company moves use home-exchange closes in local currency; the ETF is in US dollars and trades in US hours. The UI states this.
-- **Licensing.** Yahoo's endpoint is unofficial. The iShares files are marked for personal, non-commercial use and must not be redistributed. Free data tiers are non-commercial. All must be resolved before any public launch.
-- **Coverage.** Holdings are loaded for three of 23 countries (Japan, Korea, Taiwan), top 10 holdings each. Explanations have not been generated yet.
+- **Licensing.** Holdings come from SEC Form N-PORT, which the SEC allows to be copied and redistributed with citation. The iShares files are for personal use only and are never published. Yahoo's endpoint is unofficial and free data tiers are non-commercial; the owner accepted that risk on 2026-11-28. OpenFIGI's ticker field is not clearly covered by its terms; it is used to build price symbols and is not shown.
+- **Coverage.** Holdings are loaded for all 23 funds (SPY's United States uses the iShares Core S&P 500 ETF), top 10 holdings each get prices; India (2 of 10) and Saudi Arabia (0 of 10) have symbol gaps. N-PORT is quarterly, so weights lag by a few months. Explanations have not been generated yet.
 - **Events.** Eight events; dates, notes and source links verified by the owner on 2026-11-28. Any new source is marked unchecked until a person verifies it.
 
 ## 9. Testing and quality gates
 
 | Layer | How |
 | --- | --- |
-| Backend logic | `python -m unittest discover -s tests` (42 offline tests: metrics, provider parsing, API and static export with a synthetic database, the Firestore store with a fake client, holdings parsing, explanation checks with a fake model client). |
+| Backend logic | `python -m unittest discover -s tests` (56 offline tests: metrics, provider parsing, API and static export with a synthetic database, the Firestore store with a fake client, holdings parsing, explanation checks with a fake model client). |
 | Front end | `cd web && npm run check` (svelte-check, TypeScript strict) and `npm run build`. |
 | Data sanity | `scripts/check_events.py` prints each event's reaction table for comparison with what actually happened. |
 
@@ -155,6 +157,6 @@ There are no browser end-to-end tests; the UI was checked by screenshot against 
 
 - **v2 live mode:** a WebSocket ingest worker and a fan-out endpoint; replay feed for off-hours development.
 - **Better timing:** local-market index data behind the same provider interface; contagion order from market open times.
-- **More attribution:** holdings for the other 20 countries; company HQ coordinates for map markers.
+- **More attribution:** symbol mapping for India and Saudi Arabia; more than the top 10 holdings priced; company HQ coordinates for map markers.
 - **Explanations:** article text (not only titles) as evidence, once licensing is settled; fallbacks for model refusals.
 - **Operations:** deployment config, a scheduler for `fetch_history.py`, a configurable CORS origin.

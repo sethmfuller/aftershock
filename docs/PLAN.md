@@ -9,7 +9,7 @@ A public site, online and free to host, where anyone can explore how world event
 Clarified decisions:
 
 - "Live" means the site is online. It does not mean streaming prices. Streaming is v2 and out of scope for now.
-- Company contributions are hidden from the first public release until licensing is settled.
+- Company contributions were hidden from the first public release until licensing was settled. On 2026-11-28 you switched the holdings source to SEC Form N-PORT (public information), so they can be published (see stage 5).
 - Hosting is free: Firebase Hosting free plan (Spark), which needs no payment method. Cloud Run needs billing, so no server is deployed.
 
 ## What is built today (v1, local only)
@@ -18,9 +18,9 @@ Clarified decisions:
 - Metrics: window moves, unusualness vs normal volatility, event magnitude, daily traces.
 - Eight curated events with linked sources (verified by you on 2026-11-28).
 - FastAPI server (3 read-only endpoints) and SvelteKit app (list, map, tiles, country panel).
-- Holdings and contributions for Japan, Korea, Taiwan and the United States only.
+- Holdings and contributions for all 23 countries from SEC Form N-PORT (2026 Q3 data set), with company prices for the top 10 holdings of each fund; India (2 of 10) and Saudi Arabia (0 of 10) have symbol gaps.
 - AI explanation pipeline with code checks. Built and tested with a fake client. Nothing generated yet.
-- 42 offline tests; svelte-check clean.
+- 56 offline tests; svelte-check clean.
 - Static export, static-mode front end build and Firebase config (live at https://aftershock-8ada2.web.app).
 - Firestore store, migration script and GitHub Actions workflow (verified end to end; live).
 
@@ -107,9 +107,21 @@ Work (you): first run the real Claude path for e1 JP KR TW with `ANTHROPIC_API_K
 
 Blocker: the small model must be measured against the output checks before it replaces Claude. If it fails too often, explanations stay Claude-generated offline or are left out of the public site.
 
-### Stage 5: contributions (blocked on licensing)
+### Stage 5: contributions (built 2026-11-28; the public release waits on your go-ahead)
 
-Company contributions return only after the right to show iShares holdings publicly is settled, or another source with display rights is chosen. Until then the public site hides them. Other work here: holdings for the other 20 countries (you download the iShares files) and company HQ coordinates for map markers.
+Status: holdings now come from SEC Form N-PORT, which the SEC allows to be copied and redistributed with citation, so company contributions can be shown publicly. Built: `backend/nport.py`, `backend/figi.py` (ISIN to Yahoo symbol through OpenFIGI), `scripts/import_nport.py`, `fetch_history.py --with-holdings`, a panel line showing how much of the fund has prices, and a deploy-workflow guard that fails if any published holding cites a source other than SEC Form N-PORT. Loaded and checked against the real 2026 Q3 data set (223 symbols mapped, 194 with prices; contribution sums land near each fund's move, e.g. Korea -6.2 points against -5.4% on 2024-08-05). The workflow now exports contributions, so the next push to `main` publishes them.
+
+Open: India and Saudi Arabia symbol mapping (Yahoo tickers differ from OpenFIGI's; the NSE publishes an official equity list with ISINs that could be used, not yet checked); a few US-only listings (Spotify, Nu Holdings, Nebius, AerCap, Check Point) have no home-exchange listing; weights lag a few months (N-PORT is quarterly), so import each new quarter; company HQ coordinates for map markers; OpenFIGI's terms do not clearly cover its ticker field (used for symbols only, never shown).
+
+Research behind the decision, 2026-11-28 (terms read from the pages; not legal advice):
+
+Research, 2026-11-28 (terms read from the pages; not legal advice):
+
+- iShares / BlackRock site terms (https://www.blackrock.com/corporate/compliance/terms-and-conditions, US residents, New York law, no last-updated date): content is "solely for your personal, non-commercial use"; downloading is allowed "for your personal use"; you may not "distribute, modify, transmit, reuse, repost, or use the content of this Website for public or commercial purposes" without BlackRock's written permission; robots and scrapers are prohibited. Holdings data is not mentioned specifically. The report-download tool page says "The downloaded data is for your internal use only." Conclusion: the downloaded iShares files cannot be republished on the public site without written permission, and our private use is within the terms. The terms name no permission process; the only contact is webmaster@blackrock.com (general), so a request would be an email to BlackRock.
+- SEC Form N-PORT data sets (https://www.sec.gov/data-research/sec-markets-data/form-n-port-data-sets): the SEC says "Information presented on sec.gov is considered public information and may be copied or further distributed by users of the web site without the SEC's permission" and asks for citation (https://www.sec.gov/about/privacy-information). This is the one source found that clearly allows redistribution. The iShares country ETFs are US-registered funds, so they file N-PORT. Drawbacks: published quarterly as ZIP files of about 440 MB each (2019 Q4 to 2026 Q3), so holdings lag; the page lists no fields (the readme could not be read here; N-PORT is believed to carry holding name, ISIN or CUSIP, value and percent of net assets, but no ticker, which still needs checking); a map from identifiers to Yahoo symbols is needed; SEC automated access is limited to 10 requests per second and "unclassified" bots are not allowed, so download the files by hand or with a declared client.
+- Decision 2026-11-28 (you): switch company holdings to SEC Form N-PORT. Fields confirmed from the SEC readme (https://www.sec.gov/files/nport_readme.pdf): FUND_REPORTED_INFO (SERIES_NAME, SERIES_ID, NET_ASSETS), SUBMISSION (REPORT_DATE, FILING_DATE, SUB_TYPE), FUND_REPORTED_HOLDING (ISSUER_NAME, ISSUER_CUSIP, PERCENTAGE of net assets, ASSET_CAT, PAYOFF_PROFILE, INVESTMENT_COUNTRY, CURRENCY_CODE) and IDENTIFIERS (IDENTIFIER_ISIN, IDENTIFIER_TICKER, both nullable). There is no exchange field, so the Yahoo symbol cannot be built the way the iShares importer builds it; mapping holdings to price symbols is the open problem. The SEC blocks direct script downloads of the ZIPs (HTTP 403 for a generic client name), so you download the quarterly file in a browser. Steps: you download the latest `*_nport.zip`; I inspect it for our funds and see how many holdings carry a ticker; then build `scripts/import_nport.py`, a symbol mapping, tests and docs; then re-run the Stage 1b export without holdings hidden only after the licensing note is satisfied (N-PORT is public, so the check in the workflow can be relaxed per source).
+- Commercial APIs (for example Intrinio) typically allow display to your own end users but not redistribution of raw data, and cost money. Not chosen.
+- Not yet researched: Yahoo's own terms for displaying company prices (the ETF price risk was accepted on 2026-11-28; company prices come from the same endpoint).
 
 ### Stage 6: v2 live mode (out of scope for now)
 
@@ -129,7 +141,7 @@ Not tied to a stage; pick up when convenient.
 | Risk | Effect | Owner |
 | --- | --- | --- |
 | Yahoo endpoint is unofficial; free data tiers are non-commercial | Public display of prices may not be allowed | You decide; I can research alternatives |
-| iShares files: personal use, no redistribution | Contributions stay hidden | You |
+| iShares files: personal or internal use, no public reuse without written permission (terms read 2026-11-28) | Never published; replaced by SEC N-PORT as the public source | Workflow guard blocks any other source |
 | US-listed ETFs trade in US hours | Asian and European timing can be a day off; the UI says so | Revisit with local index data in v2 |
 | Small model quality unknown | May not replace Claude | Measured in stage 4 |
 | AI-drafted events could be wrong | A false event or bad link reaches the site | Approval step and code checks; you review every draft |
@@ -140,5 +152,5 @@ Not tied to a stage; pick up when convenient.
 1. Stage 1 and 1b (static export, Firebase config, Firestore and the workflow are written; Firestore setup, the CI secret and the first deploy remain), with stage 2 (verification, done).
 2. Stage 3 (AI-curated events), so the site keeps growing after launch.
 3. Stage 4 (small model), after you read the first real explanations.
-4. Stage 5 when licensing is settled.
+4. Stage 5 (contributions): built; publishing is the next push to `main`.
 5. Stage 6 later.

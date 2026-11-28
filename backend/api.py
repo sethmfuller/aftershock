@@ -37,8 +37,9 @@ def _series():
 
 HOLDINGS_CAVEAT = (
     "Company moves use each company's home-exchange closes, which can be offset by a day from the "
-    "US-listed ETF, so contributions may not add up to the ETF's move. Weights are from the file's "
-    "date, not the event date, and local-currency moves are not converted to US dollars."
+    "US-listed ETF, so contributions may not add up to the ETF's move. Weights come from the fund's "
+    "quarterly SEC filing (Form N-PORT), so they are a few months old and not as of the event date, "
+    "and local-currency moves are not converted to US dollars."
 )
 
 
@@ -58,7 +59,9 @@ def _holdings_data():
                 for h in rows:
                     sym = h["yahoo_symbol"]
                     if sym and sym not in series:
-                        series[sym] = db.closes(conn, sym)
+                        pts = db.closes(conn, sym)
+                        if pts:  # a symbol with no prices must not count as covered
+                            series[sym] = pts
         return by_etf, series
     finally:
         conn.close()

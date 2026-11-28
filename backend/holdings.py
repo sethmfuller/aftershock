@@ -4,7 +4,7 @@ Holdings files come from the fund provider's own download (for example the "Down
 holdings" CSV on an iShares fund page). Nothing here scrapes anything: you save the file,
 scripts/import_holdings.py loads it.
 
-Caveats the UI must state: weights are as of the file's date, not the event date; company
+Caveats the UI must state: weights are as of the filing or file date, not the event date; company
 moves are in local currency while the ETF is in US dollars, so contributions are approximate.
 """
 import csv
