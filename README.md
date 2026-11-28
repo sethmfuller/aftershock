@@ -40,7 +40,12 @@ The model sees only the measured moves, the top contributors and the event's sou
 JSON with a label (likely cause / possible cause / no clear cause) and cited source numbers, and code then rejects
 anything with a number that is not in the evidence, a cause label with no cited source, or a bad citation.
 Rejected answers are stored but never shown. Answers go stale (and stop showing) if the evidence changes.
-Restart the API after generating.
+Explanations are read from the database on each request, so no restart is needed after generating them.
+
+## Documentation
+- docs/ARCHITECTURE.md: how the system fits together
+- docs/DESIGN.md: each piece in detail (formulas, schemas, components, limits)
+- docs/API.md: the backend endpoints and response shapes
 
 ## Layout
 

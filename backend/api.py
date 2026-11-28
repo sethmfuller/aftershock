@@ -162,7 +162,6 @@ def get_reaction(event_id: str, code: str):
     return {
         **country,
         "event": {k: full[k] for k in ("id", "date", "title")},
-        # Explanations are not built yet: an honest empty state, never placeholder text.
         "contributors": contrib,
         "explanation": _explanation(event_id, country, explain.build_evidence(full, country, contrib)),
         "method_note": METHOD_NOTE,

@@ -1,0 +1,222 @@
+# Aftershock: design
+
+Written for engineers changing or extending a specific piece of the system. It describes each piece in detail: what it does, how, the exact constants and formulas, and its limits. For how the pieces fit together see [ARCHITECTURE.md](ARCHITECTURE.md); for endpoints see [API.md](API.md).
+
+Contents: 1 Countries and symbols · 2 Price providers · 3 Storage · 4 Metrics · 5 Events and sources · 6 Holdings and attribution · 7 Explanations · 8 API layer · 9 Scripts · 10 Front end · 11 Visual design · 12 Testing · 13 Limitations by piece
+
+---
+
+## 1. Countries and symbols
+
+File: `backend/symbols.py`.
+
+`COUNTRIES` is a list of `(code, name, etf)` for 23 countries, each represented by a US-listed ETF: US SPY, CA EWC, MX EWW, BR EWZ, GB EWU, FR EWQ, ES EWP, NL EWN, DE EWG, CH EWL, IT EWI, SE EWD, TR TUR, IL EIS, SA KSA, ZA EZA, IN INDA, CN FXI, KR EWY, JP EWJ, TW EWT, ID EIDO, AU EWA. `ETF_BY_COUNTRY` and `ALL_ETFS` are derived.
+
+Design note: the ETF is the unit of analysis because one provider gives consistent daily history for all countries. The cost is that ETFs trade in US hours (see section 13).
+
+## 2. Price providers
+
+File: `backend/providers.py`.
+
+**Interface.** A provider has a `name` and `fetch_daily(symbol, start, end) -> list[dict]`. Each dict has `date` (YYYY-MM-DD, exchange-local trading day), `open`, `high`, `low`, `close`, `adj_close`, `volume`. A second provider can be added without touching callers.
+
+**`YahooChartProvider`.** Uses `https://query1.finance.yahoo.com/v8/finance/chart/{symbol}` with `interval=1d` and `events=div,splits`.
+
+- `period2` is `end + 1 day` so the end date is included.
+- Retries up to 3 times with a backoff of `2s x attempt` on HTTP 429, 500, 502, 503, 504 and on connection errors, timeouts and bad JSON. Other HTTP errors fail immediately. Failure raises `ProviderError`.
+- `parse` skips rows whose close is null (non-trading rows) and converts each timestamp to the exchange-local date using `meta.gmtoffset`. Adjusted close comes from `indicators.adjclose`.
+
+Limits: the endpoint is undocumented, has no SLA, and its terms may not permit republishing. It is for development; replace it before a public launch.
+
+## 3. Storage
+
+File: `backend/db.py`. SQLite at `data/aftershock.db` (override with the `AFTERSHOCK_DB` environment variable). `connect()` creates tables if missing and uses `sqlite3.Row`.
+
+| Table | Key | Columns and purpose |
+|---|---|---|
+| `prices` | (symbol, date) | `open, high, low, close, adj_close, volume`. Holds both country ETFs (symbol `EWJ`) and company stocks (symbol `7203.T`). Returns use `adj_close`. |
+| `holdings` | (etf, ticker) | `name, weight` (percent of fund), `exchange, yahoo_symbol, as_of, source`. `yahoo_symbol` is NULL when the exchange is unknown. |
+| `explanations` | (event_id, country) | `input_hash, model, status` (`ok` or `rejected`), `label, text, cited_sources` (JSON list), `problems` (JSON list), `created_at`. One row per event and country; regenerating replaces it. |
+| `fetch_log` | none | One row per fetch attempt: symbol, time, provider, rows, status, detail. |
+
+Helpers: `upsert_prices`, `last_date`, `closes` (sorted `(date, adj_close)` with nulls dropped), `log_fetch`, `replace_holdings` (delete-then-insert per ETF), `holdings` (by descending weight), `save_explanation`, `get_explanation`.
+
+## 4. Metrics
+
+File: `backend/metrics.py`. Pure functions over sorted lists of `(date, adj_close)`; no I/O, so they are tested with synthetic data.
+
+**Constants.** `WINDOW_OFFSETS = (1, 2, 6, 22)` and `WINDOW_LABELS = ("Event day", "+1 day", "+1 week", "+1 month")`. `VOL_LOOKBACK = 252` trading days.
+
+**Window moves** (`window_moves`). Let `i0` be the index of the last close strictly before the event date. For each offset `k`, the move is `(close[i0 + k] / close[i0] - 1) x 100`, or `None` if the series does not reach that far. So "event day" is the first close on or after the event date compared with the close before it.
+
+**Normal volatility** (`typical_daily_vol`). The sample standard deviation (n-1) of daily percent returns over the last 252 returns dated before the event date. Returns `None` with fewer than 60 returns.
+
+**Unusualness** (`unusualness`). `z = move / (vol x sqrt(k))`, where `k` is the window's trading-day offset (1, 2, 6, 22). Shown as "4.1x a normal swing"; sign is kept. Scaling by `sqrt(k)` assumes independent daily moves, which is a simplification for the longer windows.
+
+**Event magnitude** (`event_magnitude`). `min(9.9, 3.6 + 1.5 x mean(|z_event_day|))` over all countries with a value. `magnitude_label`: below 5 Minor, below 6 Moderate, below 7 Strong, below 8 Major, otherwise Great. Observed values for the six events: 4.6 to 9.8, with COVID at 9.8, close to the cap.
+
+**Daily trace** (`daily_trace(series, event_date, vol, before=10, after=30)`). For each trading day from 10 before to 30 after the event (41 points), returns `offset` (0 is the event day), `date`, `z` (that day's return divided by `vol`, signed) and `cum` (percent move since the pre-event close; 0 before the event). Returns an empty list if the event is outside the data.
+
+**World trace** (`world_trace`). Mean of `|z|` per offset across countries. This is an envelope (always positive); the UI mirrors it around the centre line.
+
+`country_reaction` bundles `vol`, `moves` and `z` for one country and event.
+
+## 5. Events and sources
+
+File: `backend/events.py`.
+
+`EVENTS` is a list of dicts: `id`, `date` (first trading day the market could react, US calendar), `cat` (Markets, Policy or Shocks), `title`, and optional `note`. Current events: e1 2024-08-05 yen sell-off; e2 2025-04-03 US tariffs (announced after the close on 2025-04-02); e3 2022-09-23 UK mini-budget; e4 2022-02-24 Russia invades Ukraine; e5 2020-03-11 WHO calls COVID-19 a pandemic; e6 2023-03-10 SVB closed.
+
+`SOURCES` maps an event id to a list of `src(outlet, title, url, date=None)` entries, each with `checked: False`.
+
+Rules for sources:
+- URLs came from web search and have not been opened by a person; `checked` stays `False` until one has. The UI shows "not yet checked".
+- `date` is set only when the URL or search result stated it.
+- Some titles are reconstructed from URLs and need confirming against the real page.
+- Sources are event-level, not country-specific.
+
+Why these are in code and not the database: the list is small, needs human review, and benefits from version control.
+
+## 6. Holdings and attribution
+
+File: `backend/holdings.py`; script `scripts/import_holdings.py`.
+
+**Input formats.** Fund-provider downloads: an iShares CSV, or the iShares `.xls`, which is SpreadsheetML (plain XML), not a binary Excel file.
+
+- `spreadsheetml_to_csv` reads the `Holdings` worksheet and writes CSV text. The files contain unescaped `&` in link URLs, so those are escaped before XML parsing.
+- `parse_holdings_csv` finds the header row (a line with `Ticker` and `Weight`), reads the "as of" date from the preamble, and returns `(rows, as_of, skipped)`. It keeps only `Equity` rows (cash, FX and futures are dropped) and reads `Weight (%)` as a percentage. It also accepts a plain CSV with `ticker, name, weight` and optional `exchange, yahoo_symbol`.
+
+**Symbol mapping.** `yahoo_symbol(ticker, exchange)` maps the exchange name to a Yahoo suffix (for example Tokyo to `.T`, Korea Exchange to `.KS`, Kosdaq to `.KQ`, Taiwan Stock Exchange to `.TW`, Gretai to `.TWO`, Hong Kong to `.HK` with the ticker zero-padded to four digits). An unknown exchange gives `None`; the row is stored but cannot be priced, and it is reported at import time.
+
+**Contribution** (`contributors(holdings, series_by_symbol, event_date, window, top=5)`). For each holding that has price history: `move` is the company's window move computed with the same `window_moves` as for ETFs, and `contribution = weight x move / 100`, in percentage points of the fund. Holdings without prices are left out, never estimated. Sorted by `|contribution|`, top five returned.
+
+**Pipeline.** `import_holdings.py ETF file --source "..."` replaces that ETF's holdings; `--fetch-prices --top N` downloads price history for the top N holdings that have a symbol, using `YahooChartProvider`. Currently loaded: EWJ (167 holdings), EWY (75), EWT (76), as of 2026-11-25, with prices for the top 10 of each (about 30%, 57% and 50% of fund weight).
+
+**Why the numbers do not sum to the ETF move.** The caveat string shown in the UI and API: company moves use home-exchange closes, which can be offset by a day from the US-listed ETF; weights are as of the file date, not the event date; local-currency moves are not converted to dollars. Example: for EWJ on 2024-08-05 the top five sum to about -2.7 points while the ETF moved -1.9%; for EWY and EWT they are close to the ETF moves.
+
+## 7. Explanations
+
+File: `backend/explain.py`; script `scripts/generate_explanations.py`.
+
+**Purpose.** Write 2 to 3 sentences on why one country moved on one event, using only the evidence, with a confidence label. Nothing is generated at request time.
+
+**Evidence packet** (`build_evidence`). A JSON object and the only thing the model sees: the event title, date and note; country name and fund; window (event day); `move_percent`; `times_normal_daily_swing`; `typical_daily_swing_percent`; the top contributors (name, weight, company move, contribution) with their caveat; the event's sources as `index, outlet, title, date` (titles only, the articles are not read); and the method note about US hours.
+
+**Prompt rules** (`SYSTEM`). Use only the evidence; every number must appear in it; no outside facts; label as `likely cause` only if a cited source title directly names the driver, `possible cause` if consistent but not established, else `no clear cause` and say so; do not claim contributions add up to the ETF move; two to three plain sentences; no hype, advice or predictions; cite the source indices relied on.
+
+**Request.** `client.messages.create` with model `claude-opus-5-5` by default (`--model` overrides), `max_tokens=2000`, the system prompt, one user message holding the evidence, and `output_config.format` set to a JSON schema: `label` (enum of the three labels), `text`, `cited_sources` (list of integers). Sampling parameters are not set.
+
+**Checks** (`validate`). The answer is accepted only if all of these hold, otherwise it is stored as `rejected` and never shown:
+- the label is one of the three;
+- the text is not empty;
+- every cited index is an integer within the source list;
+- a `likely cause` or `possible cause` label cites at least one source, and `no clear cause` cites none;
+- every number in the text appears in the evidence within 0.05 (years, "Aug 5"-style dates and whole numbers up to 31 are exempt).
+A refusal (`stop_reason == "refusal"`) or invalid JSON is also stored as `rejected`.
+
+The checks catch invented numbers and unsupported labels. They cannot catch a fluent but wrong claim, so the output should be read by a person.
+
+**Staleness.** Each stored answer has `input_hash`, a SHA-256 prefix over the evidence, model and system prompt. The API recomputes the hash and shows the text only if it matches; if holdings, sources, numbers, model or prompt changed, the API reports that regeneration is needed.
+
+**Script behaviour.** Selects (event, country) pairs by `--event`, `--country`, `--all` and `--min-z`; `--dry-run` prints the evidence and makes no API call; answers that are current are skipped unless `--force`. It creates the client with `anthropic.Anthropic()`, which reads `ANTHROPIC_API_KEY` from the environment.
+
+**Not done.** Refusal fallbacks are not enabled. The real API call is untested; the tests use a fake client.
+
+## 8. API layer
+
+File: `backend/api.py`. Details of each endpoint are in [API.md](API.md); this section covers behaviour.
+
+- **Computation.** `_compute(event_id)` builds, for each country with price data, the reaction (`vol`, `moves`, `z`) and trace, then the event magnitude and world trace. Cached per event for the process lifetime.
+- **Series cache.** `_series()` loads all 23 ETF series once.
+- **Holdings cache.** `_holdings_data()` loads holdings and the company price series for any ETF with holdings, once. `_contributors` returns `status: "ok"` with four per-window lists, or `status: "unavailable"` with a reason.
+- **Explanations.** `_explanation` reads SQLite on each request and returns `ok` or `unavailable` with a reason (missing, rejected, or stale).
+- **Errors.** Unknown event or country gives HTTP 404 with `{"detail": "..."}`.
+- **CORS.** Only `http://localhost:5173`, GET only.
+- **Event list extras.** `fell` (countries with a negative event-day move), `countries` (count with a value) and `worst` (the most negative event-day `z`) are computed in `list_events`.
+
+Consequence of the caches: restart the API after changing prices or holdings. Explanations do not need a restart.
+
+## 9. Scripts
+
+| Script | Purpose | Notes |
+|---|---|---|
+| `scripts/fetch_history.py` | Download ETF daily history | Default start 2019-01-01 (covers 2020 events plus a volatility lookback). Fetches from five days before the last stored date; `--full` refetches; 0.6s pause between symbols. Safe to re-run. |
+| `scripts/check_events.py` | Print the reaction table per event | Used to sanity-check the numbers against what happened. |
+| `scripts/import_holdings.py` | Load holdings; fetch company prices | See section 6. |
+| `scripts/generate_explanations.py` | Generate and cache explanations | See section 7. |
+| `web/scripts/build_map.mjs` | Precompute map paths | `npm run map`; see section 10. |
+
+## 10. Front end
+
+Stack: SvelteKit 3, Svelte 5 (runes), TypeScript strict, `adapter-static` with an SPA fallback, `ssr = false`. Config is in `vite.config.ts` (the adapter, a `$lib` alias, and the `/api` proxy to port 8000). Fonts load from Google Fonts in `app.html`.
+
+### State and data flow
+
+`routes/+page.svelte` owns all state: `events`, `eventId`, `detail`, `countryDetail`, `win` (0 to 3), `mode` (`z` or `raw`), `view` (`map` or `tiles`), `selected` (default `JP`), `zoomed`. On mount it loads the list, then the first event. An `$effect` fetches the selected country's detail whenever the event or country changes. Optional deep links: `?event=e1&sel=JP&zoom=1&view=tiles&win=1&mode=raw`.
+
+### Components (`src/lib/components`)
+
+| Component | Role |
+|---|---|
+| `EventList.svelte` | Left pane: category chips, event cards with date, serif title, magnitude badge, mirrored envelope trace, "N of 23 fell · most unusual fall XX". |
+| `EventCenter.svelte` | Centre pane: headline and note, three KPIs, world trace with window markers, window and view and measure controls, map or tiles, legend, method note. |
+| `WorldMap.svelte` | The map (below). |
+| `TileGrid.svelte` | 14-column tile grid, positions from `layout.ts`. |
+| `CountryPanel.svelte` | Right pane: move, "how unusual" gauge, reaction over time, why it moved, contributors, sources. |
+
+### Library (`src/lib`)
+
+- `api.ts`: `listEvents`, `getEvent`, `getCountry` (fetch wrappers).
+- `types.ts`: TypeScript mirrors of the API shapes, including the `unavailable` and `ok` variants.
+- `format.ts`: number formatting, colour scales, envelope and signed-line point builders.
+- `layout.ts`: tile positions and the list of small countries.
+- `geo.json`: generated map data (about 110 KB).
+
+### Map construction and zoom
+
+`web/scripts/build_map.mjs` reads `world-atlas/countries-110m.json`, projects with `geoNaturalEarth1().fitExtent([[2,2],[998,518]], Sphere)` into a 1000x520 space, and writes for each tracked country: `d` (SVG path), `bb` (zoom frame), `cen` (centroid of the largest polygon), `name`. Antarctica is dropped; the other countries are merged into one `rest` path.
+
+The zoom frame `bb` is the bounds of the polygons at least 30% of the largest polygon's area, so Hokkaido stays in view for Japan while Alaska does not stretch the US frame.
+
+In the browser one SVG holds a `<g>` whose CSS transform is `translate(tx, ty) scale(k)` with an 0.8s transition. For a selected country with frame `[x0, y0, x1, y1]`: `k = max(1.4, min(9, W / (bw x 2.4), H / (bh x 2.4)))`, with `tx, ty` centring the frame. Strokes use `vector-effect: non-scaling-stroke` so outlines keep their width. NL, CH and IL get small click dots in world view. Countries are drawn with the selected one last.
+
+### Colour scales (`format.ts`)
+
+Fell ramp `#3A3D43 > #7F2A33 > #B3303C > #DE3A49 > #F5455A`; rose ramp `#3A3D43 > #24508F > #2A66DB > #2F74F0 > #4C8BFF`. Step thresholds on the absolute value: for "vs normal", under 0.3, 1, 2, 3, above 3; for "% move", under 0.5, 1.5, 3, 5, above 5. A missing value is the land colour.
+
+### Traces
+
+The world envelope is the mean `|z|` mirrored around the centre line, normalised to 4 (so 4x or more fills the height). The country trace is the signed daily `z` as a line, normalised to the larger of 3 and the series' maximum `|z|`, with a dashed line at the event day. Window markers sit at trace offsets 0, 1, 5 and 21, with labels staggered to avoid overlap.
+
+### Empty states
+
+Every missing piece shows a labelled box with the reason from the API: no holdings for that fund, no explanation yet, a rejected or stale explanation, no sources. Nothing is filled with sample text.
+
+## 11. Visual design
+
+From `aftershock-mock.dc.html` and the brief. Flat design on a gray base: page `#1E2024`, panels `#2A2C31`, neutral tile `#3A3D43`, land `#2E3136`; text `#F2F3F5`, muted `#A0A4AD`. Red for fell, blue for rose; no orange. Inter for interface text (800 for the wordmark, names and numbers), JetBrains Mono for labels and numbers, Newsreader serif only for event titles in the list and the big event headline. The motif is the seismograph: trace lines and magnitude badges. The ripple animation from an event's epicentre is planned, not built. Tokens are CSS variables in `app.css`. The layout wraps at narrow widths (three flex panes); small-screen behaviour was not tested.
+
+## 12. Testing
+
+| File | Covers |
+|---|---|
+| `tests/test_backend.py` | Window moves (base is the close before the event), unusualness, `sqrt` window scaling, insufficient history giving `None`, magnitude and labels; idempotent upserts; incremental fetch and failure handling with a fake provider; Yahoo parsing (null closes, timezone offset, error payload). `daily_trace` and `world_trace` have no direct unit tests; they are exercised only through the API test. |
+| `tests/test_api.py` | Endpoints against a synthetic database: list ordering, event shape, sources present and unchecked, contributors `ok` and `unavailable`, 404s. |
+| `tests/test_holdings.py` | iShares CSV and `.xls` parsing, symbol mapping, bad file, contribution ranking, skipping holdings with no prices. |
+| `tests/test_explain.py` | Evidence contents, accepted and rejected answers (invented number, cause without source, bad index, refusal, bad JSON), request shape, hash changes. |
+
+All tests run offline with no API key. Front end: `npm run check` and `npm run build`.
+
+## 13. Limitations by piece
+
+| Piece | Limitation |
+|---|---|
+| Symbols | ETFs trade in US hours; Asian and European reactions can be a day late or early. |
+| Provider | Unofficial endpoint; licensing unresolved. |
+| Metrics | `sqrt(k)` scaling assumes independent daily moves; volatility uses a trailing year before the event, so a calm prior year inflates `z`. |
+| Events | Six events; dates and summaries unverified. |
+| Sources | All unchecked; some titles reconstructed from URLs; no primary sources yet. |
+| Holdings | Three countries; top 10 holdings priced; weights are current, not as of the event; local-currency moves; personal, non-commercial licence. |
+| Explanations | Not yet generated; titles only (articles not read); the checks cannot catch a plausible wrong claim; no refusal fallback; event day only. |
+| API | Single-process caches; CORS fixed to localhost; no auth or rate limiting. |
+| Front end | No company markers on the zoomed map; no end-to-end tests; the dev server rendered blank in a headless browser test (the production build worked), so check `npm run dev` in a normal browser. |
