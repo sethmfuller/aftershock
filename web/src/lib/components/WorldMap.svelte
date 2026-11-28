@@ -24,10 +24,17 @@
     const k = Math.max(1.4, Math.min(9, geo.W / ((x1 - x0) * 2.4), geo.H / ((y1 - y0) * 2.4)));
     return { k, tx: geo.W / 2 - (k * (x0 + x1)) / 2, ty: geo.H / 2 - (k * (y0 + y1)) / 2 };
   });
+  let scroller: HTMLElement | undefined = $state();
+  // On a phone the map is wider than the screen; a zoom centres the country, so scroll to the middle.
+  $effect(() => {
+    if (zoomed && scroller) scroller.scrollTo({ left: (scroller.scrollWidth - scroller.clientWidth) / 2, behavior: 'smooth' });
+  });
   const selName = $derived(byCode.get(selected)?.name ?? '');
 </script>
 
 <div class="map">
+  <div class="scroll" bind:this={scroller}>
+  <div class="inner">
   <svg viewBox="0 0 {geo.W} {geo.H}" role="img" aria-label="World map coloured by market reaction">
     <g class="scene" style:transform="translate({view.tx}px, {view.ty}px) scale({view.k})">
       <path d={geo.rest} fill="#2E3136" stroke="#1E2024" stroke-width="0.9" vector-effect="non-scaling-stroke" />
@@ -59,14 +66,20 @@
         ></button>
       {/if}
     {/each}
-  {:else}
+  {/if}
+  </div>
+  </div>
+  {#if zoomed}
     <div class="tag">{selName} <span>company markers need a data source (not built yet)</span></div>
     <button class="out" onclick={onzoomout}>World view</button>
   {/if}
 </div>
 
 <style>
-  .map { position: relative; background: var(--page); border-radius: 4px; overflow: hidden; aspect-ratio: 1000 / 520; }
+  .map { position: relative; background: var(--page); border-radius: 4px; overflow: hidden; }
+  .scroll { overflow-x: auto; overscroll-behavior-x: contain; }
+  .inner { position: relative; aspect-ratio: 1000 / 520; }
+  @media (max-width: 700px) { .inner { min-width: 780px; } .dot { width: 16px; height: 16px; margin: -8px 0 0 -8px; } .dot::after { content: ''; position: absolute; inset: -10px; } .tag { flex-wrap: wrap; max-width: 55%; gap: 2px 8px; } .map .out { top: auto; bottom: 10px; } }
   svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   .scene { transform-origin: 0 0; transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
   path[role='button'] { cursor: pointer; outline: none; }

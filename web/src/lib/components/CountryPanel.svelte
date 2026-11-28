@@ -144,6 +144,12 @@
   .src:hover { border-color: var(--accent); }
   .srct { display: block; font-size: 13px; line-height: 1.4; }
   .src .small { margin: 2px 0 0; }
+  @media (max-width: 700px) {
+    .panel { padding: 12px; }
+    h2 { font-size: 24px; }
+    .player { padding: 9px 0; }
+    .src { padding: 12px; }
+  }
   .why { margin: 0; font-size: 15px; line-height: 1.6; }
   .small a { color: var(--rose); }
   .sec .rowb { margin-bottom: 8px; }

@@ -47,6 +47,7 @@
     .panel > :global(*) { flex-shrink: 0; }
     .panel > .list { flex: 1 1 0; min-height: 0; overflow-y: auto; }
   }
+  @media (max-width: 999px) { .panel { padding: 12px; } .card { padding: 14px; } }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chips .seg { padding: 6px 10px; min-height: 32px; }
   .list { display: flex; flex-direction: column; gap: 8px; }

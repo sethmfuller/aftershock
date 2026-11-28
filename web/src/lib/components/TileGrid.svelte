@@ -31,7 +31,8 @@
 </div>
 
 <style>
-  .wrap { background: var(--page); border-radius: 4px; padding: 10px; }
+  .wrap { background: var(--page); border-radius: 4px; padding: 10px; overflow-x: auto; }
+  @media (max-width: 700px) { .grid { min-width: 560px; } .val { font-size: 10px; } }
   .grid { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 4px; }
   .tile { aspect-ratio: 1 / 1.3; border-radius: 3px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0; text-align: center; }
   .code { font-family: var(--mono); font-weight: 600; font-size: 12px; }

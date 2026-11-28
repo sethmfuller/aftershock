@@ -47,7 +47,7 @@
     {#if event.note}<p class="note">{event.note}</p>{/if}
   </div>
 
-  <div class="kpis">
+  <div class="kpis m4">
     <div class="kpi">
       <div class="label"><Tip text={TIPS.fell}>Fell at this point</Tip></div>
       {#if nWin}
@@ -75,7 +75,7 @@
     </div>
   </div>
 
-  <div class="trace">
+  <div class="trace m5">
     <div class="tracehead label"><span><Tip text={TIPS.worldAftershock}>World aftershock</Tip></span><span><Tip text={TIPS.normalSwing}>Average size of move across {n} countries (x normal swing)</Tip></span></div>
     <div class="plot">
       <svg viewBox="0 0 600 72" preserveAspectRatio="none" role="img" aria-label="Average size of market moves around the event">
@@ -92,7 +92,7 @@
     </div>
   </div>
 
-  <div class="controls">
+  <div class="controls m1">
     <span class="label"><Tip text={TIPS.windows}>Show reaction at</Tip></span>
     {#each event.windows as w, i}
       <button class="seg blue" aria-pressed={i === win} disabled={!ready[i]} title={ready[i] ? undefined : 'Not enough trading days since the event yet'} onclick={() => onwin(i)}>{w}</button>
@@ -106,13 +106,15 @@
     </span>
   </div>
 
+  <div class="viz m2">
   {#if view === 'map'}
     <WorldMap countries={cs} {win} {mode} {selected} {zoomed} {onpick} {onzoomout} />
   {:else}
     <TileGrid countries={cs} {win} {mode} {selected} onpick={(c) => onpick(c, false)} />
   {/if}
+  </div>
 
-  <div class="legend mono">
+  <div class="legend mono m3">
     <span>Fell</span>
     {#each ['#F5455A', '#B3303C', '#3A3D43', '#2A66DB', '#4C8BFF'] as c}<i style:background={c}></i>{/each}
     <span>Rose</span>
@@ -154,5 +156,28 @@
   .legend { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
   .legend i { width: 18px; height: 12px; border-radius: 2px; display: inline-block; }
   .legnote { margin-left: 12px; font-family: Inter, sans-serif; }
+  @media (max-width: 700px) {
+    /* Phones: the map and its controls come straight after the headline. */
+    .m1 { order: 1; } .m2 { order: 2; } .m3 { order: 3; } .m4 { order: 4; } .m5 { order: 5; } .method { order: 6; }
+    .panel { padding: 12px; gap: 12px; }
+    h2 { font-size: 28px; }
+    .note { font-size: 14px; }
+    .kpis { gap: 6px; }
+    .kpi { padding: 10px; }
+    .big { font-size: 22px; }
+    .nowrap { font-size: 18px; }
+    .big small { display: block; font-size: 11px; line-height: 1.3; }
+    .kpi .label { font-size: 10px; letter-spacing: 0.04em; }
+    .tracehead { flex-direction: column; gap: 2px; }
+    .controls { display: grid; grid-template-columns: repeat(4, 1fr); }
+    .controls > .label { grid-column: 1 / -1; margin: 4px 0 0; }
+    .controls .seg { text-align: center; padding-left: 4px; padding-right: 4px; }
+    .controls .right { grid-column: 1 / -1; margin: 6px 0 0; display: grid; grid-template-columns: 1fr 1fr; }
+    .controls .right .gap { grid-column: 1 / -1; margin: 4px 0 0; }
+    .controls .right :global(.tip) { display: block; }
+    .controls .right :global(.tip .seg) { width: 100%; }
+    .legend { flex-wrap: wrap; }
+    .legnote { margin: 4px 0 0; flex-basis: 100%; }
+  }
   .method { font-size: 12px; line-height: 1.5; color: var(--muted); }
 </style>

@@ -5,6 +5,7 @@
   --mono: 'JetBrains Mono', ui-monospace, monospace;
   --serif: Newsreader, Georgia, serif;
 }
+html { -webkit-text-size-adjust: 100%; }
 html, body { margin: 0; background: var(--page); color: var(--text); font-family: Inter, system-ui, sans-serif; }
 button { font: inherit; cursor: pointer; border: 0; text-align: left; color: inherit; }
 button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
@@ -18,3 +19,9 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 /* Scrollbars are hidden everywhere; scrolling still works. */
 * { scrollbar-width: none; }
 *::-webkit-scrollbar { display: none; }
+
+/* Touch devices: larger tap targets, no sticky hover, no double-tap delay. */
+button, a { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+@media (pointer: coarse) {
+  .seg { min-height: 44px; padding: 10px 14px; }
+}

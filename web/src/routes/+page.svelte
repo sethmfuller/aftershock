@@ -4,6 +4,7 @@
   import type { CountryDetail, EventDetail, EventSummary } from '$lib/types';
   import type { Mode } from '$lib/format';
   import { prefs } from '$lib/prefs.svelte';
+  import { metricText, pct2, toneFor } from '$lib/format';
   import EventList from '$lib/components/EventList.svelte';
   import EventCenter from '$lib/components/EventCenter.svelte';
   import Tip from '$lib/components/Tip.svelte';
@@ -20,6 +21,15 @@
   let zoomed = $state(false);
   let countryDetail = $state<CountryDetail | null>(null);
   let countryError = $state('');
+  // Below 1000px only one pane shows at a time, chosen from the bottom bar.
+  type Tab = 'events' | 'map' | 'country';
+  let tab = $state<Tab>('map');
+  const TABS: { id: Tab; label: string }[] = [
+    { id: 'events', label: 'Events' },
+    { id: 'map', label: 'Reaction' },
+    { id: 'country', label: 'Country' }
+  ];
+  const goTab = (t: Tab) => { tab = t; window.scrollTo({ top: 0 }); };
 
   const toggleTips = () => prefs.setHelpTips(!prefs.helpTips);
 
@@ -57,6 +67,7 @@
       zoomed = q.get('zoom') === '1';
       if (q.get('view') === 'tiles') view = 'tiles';
       if (q.get('mode') === 'raw') mode = 'raw';
+      if (q.get('tab') === 'events' || q.get('tab') === 'country') tab = q.get('tab') as Tab;
       win = Math.min(3, Math.max(0, Number(q.get('win') ?? 0) || 0));
       if (events.length) await load((known ?? events[0]).id);
     } catch (e) {
@@ -106,20 +117,39 @@
     <div class="label">Loading…</div>
   {:else}
     <div class="cols">
-      <EventList {events} selected={eventId} onpick={(id) => { win = 0; load(id); }} />
+      <div class="pane" class:active={tab === 'events'}>
+      <EventList {events} selected={eventId} onpick={(id) => { win = 0; load(id); goTab('map'); }} />
+      </div>
+      <div class="pane" class:active={tab === 'map'}>
       <EventCenter
         event={detail} {win} {mode} {view} {selected} {zoomed}
         onwin={(i) => (win = i)} onmode={(m) => (mode = m)} onview={(v) => (view = v)}
         onpick={(code, zoom) => { selected = code; zoomed = zoom; }}
         onzoomout={() => (zoomed = false)}
       />
+      </div>
+      <div class="pane" class:active={tab === 'country'}>
       <CountryPanel event={detail} {country} detail={countryDetail} failed={countryError} {win} {mode} />
+      </div>
     </div>
+
+    {#if tab === 'map'}
+      <button class="picked" onclick={() => goTab('country')}>
+        <span class="pname">{country.name}</span>
+        <span class="pmove" style:color={toneFor(country.moves[win])}>{country.moves[win] == null ? 'n/a' : pct2(country.moves[win]!)} · {metricText(country.z[win], 'z', null)}</span>
+        <span class="pgo">Details ›</span>
+      </button>
+    {/if}
+    <nav class="tabs" aria-label="Sections">
+      {#each TABS as t}
+        <button aria-current={tab === t.id ? 'page' : undefined} onclick={() => goTab(t.id)}>{t.label}</button>
+      {/each}
+    </nav>
   {/if}
 </div>
 
 <style>
-  .page { padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; min-height: 100vh; }
+  .page { padding: 20px; box-sizing: border-box; display: flex; flex-direction: column; gap: 16px; min-height: 100vh; min-height: 100dvh; }
   header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
   .brand { display: flex; align-items: center; gap: 12px; }
   h1 { margin: 0; font-weight: 800; font-size: 26px; letter-spacing: -0.03em; line-height: 1; text-transform: uppercase; }
@@ -143,7 +173,33 @@
   }
   .sub { margin-top: 4px; }
   .right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  @media (max-width: 600px) { .right { width: 100%; justify-content: space-between; } }
+  .pane { display: none; width: 100%; min-width: 0; }
+  .pane.active { display: block; }
+  .picked, .tabs { display: none; }
+  @media (max-width: 999px) {
+    .page { padding: 12px 12px calc(124px + env(safe-area-inset-bottom)); padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); gap: 12px; }
+    header { flex-wrap: nowrap; }
+    h1 { font-size: 21px; }
+    .sub { font-size: 10px; }
+    .tag { display: none; }
+    .right { flex: none; }
+    .seismo { width: 32px; height: 22px; }
+    .picked {
+      display: flex; align-items: center; gap: 10px; position: fixed; z-index: 20; left: 12px; right: 12px;
+      bottom: calc(60px + env(safe-area-inset-bottom)); padding: 10px 14px; min-height: 48px; border-radius: 8px;
+      background: #383b42; border: 1px solid var(--accent); box-shadow: 0 6px 18px rgba(0, 0, 0, 0.5);
+    }
+    .pname { font-weight: 800; font-size: 15px; }
+    .pmove { font-family: var(--mono); font-size: 12px; flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pgo { font-family: var(--mono); font-size: 12px; color: var(--accent); }
+    .tabs {
+      display: grid; grid-template-columns: repeat(3, 1fr); position: fixed; z-index: 30; left: 0; right: 0; bottom: 0;
+      padding-bottom: env(safe-area-inset-bottom); background: #17191c; border-top: 1px solid var(--line);
+    }
+    .tabs button { min-height: 56px; text-align: center; background: transparent; color: var(--muted); font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; border-top: 2px solid transparent; }
+    .tabs button[aria-current='page'] { color: var(--text); border-top-color: var(--accent); }
+  }
+  @media (min-width: 1000px) { .pane { display: contents; } }
   .help { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; min-height: 0; padding: 0; text-align: center; line-height: 1; font-weight: 800; font-size: 14px; }
   .tag { padding: 6px 12px; border: 1px solid var(--outline); border-radius: 4px; font-family: var(--mono); font-size: 11px; color: var(--soft); }
   .cols { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; }
