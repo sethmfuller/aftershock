@@ -52,7 +52,7 @@
           stroke-linejoin="round"
           role="button"
           tabindex="0"
-          aria-label={c.name}
+          aria-label="{c.name}, {metricText(c.z[win], mode, c.moves[win])}"
           onpointerenter={() => (hover = code)}
           onpointerleave={() => (hover = '')}
           onfocus={() => (hover = code)}

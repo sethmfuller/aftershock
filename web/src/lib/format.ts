@@ -11,8 +11,13 @@ export const zText = (v: number) => (v >= 0 ? '+' : '-') + Math.abs(v).toFixed(1
 export const metricText = (v: number | null, mode: Mode, moveForRaw: number | null) =>
   mode === 'z' ? (v == null ? 'n/a' : zText(v)) : moveForRaw == null ? 'n/a' : pct1(moveForRaw);
 
-const stepZ = (a: number) => (a < 0.3 ? 0 : a < 1 ? 1 : a < 2 ? 2 : a < 3 ? 3 : 4);
-const stepRaw = (a: number) => (a < 0.5 ? 0 : a < 1.5 ? 1 : a < 3 ? 2 : a < 5 ? 3 : 4);
+// Colour steps: the size at which each darker shade starts (x normal swing, or percent).
+export const Z_STEPS = [0.3, 1, 2, 3];
+export const RAW_STEPS = [0.5, 1.5, 3, 5];
+const step = (a: number, t: number[]) => (a < t[0] ? 0 : a < t[1] ? 1 : a < t[2] ? 2 : a < t[3] ? 3 : 4);
+const stepZ = (a: number) => step(a, Z_STEPS);
+const stepRaw = (a: number) => step(a, RAW_STEPS);
+export const LEGEND = [...DN].reverse().concat(UP.slice(1));
 
 /** Fill colour for a tile or country; `value` is z or % move depending on mode. */
 export function fillFor(value: number | null, mode: Mode): string {

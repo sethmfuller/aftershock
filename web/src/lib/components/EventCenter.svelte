@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { EventDetail } from '$lib/types';
-  import { envelopePoints, longDate, magColor, metricText, toneFor, type Mode } from '$lib/format';
+  import { envelopePoints, longDate, magColor, metricText, toneFor, LEGEND, Z_STEPS, RAW_STEPS, type Mode } from '$lib/format';
   import { TIPS } from '$lib/tips';
   import Tip from './Tip.svelte';
   import WorldMap from './WorldMap.svelte';
@@ -12,6 +12,10 @@
     onpick: (code: string, zoom: boolean) => void; onzoomout: () => void;
   } = $props();
 
+  // A new event starts at the top of the pane, not wherever the last one was scrolled to.
+  let pane: HTMLElement | undefined = $state();
+  $effect(() => { event.id; pane?.scrollTo({ top: 0 }); });
+  const steps = $derived((mode === 'z' ? Z_STEPS : RAW_STEPS).map((v) => (mode === 'z' ? v + 'x' : v + '%')).join(', '));
   const cs = $derived(event.countries);
   const n = $derived(cs.length);
   // Counts use only countries that have a value for the window; a recent event may not have
@@ -35,7 +39,7 @@
   };
 </script>
 
-<section class="panel">
+<section class="panel" bind:this={pane}>
   <div>
     <div class="head">
       <span class="label">{longDate(event.date)}</span>
@@ -116,9 +120,9 @@
 
   <div class="legend mono m3">
     <span>Fell</span>
-    {#each ['#F5455A', '#B3303C', '#3A3D43', '#2A66DB', '#4C8BFF'] as c}<i style:background={c}></i>{/each}
+    {#each LEGEND as c}<i style:background={c}></i>{/each}
     <span>Rose</span>
-    <span class="legnote">{mode === 'z' ? 'Colour shows how unusual the move is for each country.' : 'Colour shows the raw percent move.'}</span>
+    <span class="legnote">{mode === 'z' ? 'Colour shows how unusual the move is for each country.' : 'Colour shows the raw percent move.'} Shades step up at {steps}, in either direction; gray is smaller.</span>
   </div>
   <div class="method">{event.method_note}</div>
 </section>
@@ -154,7 +158,7 @@
   .right { margin-left: auto; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .gap { margin-left: 10px; }
   .legend { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
-  .legend i { width: 18px; height: 12px; border-radius: 2px; display: inline-block; }
+  .legend i { width: 14px; height: 12px; border-radius: 2px; display: inline-block; }
   .legnote { margin-left: 12px; font-family: Inter, sans-serif; }
   @media (max-width: 700px) {
     /* Phones: the map and its controls come straight after the headline. */

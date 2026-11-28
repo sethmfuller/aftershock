@@ -34,12 +34,29 @@
 
   const toggleTips = () => prefs.setHelpTips(!prefs.helpTips);
 
-  // "?" toggles the tips, unless the person is typing or using a modifier key.
+  // Keys: "?" toggles the tips, j/k step through events, 1-4 pick the reaction window. All are ignored
+  // while typing or with a modifier key (arrow keys are left alone so scrolling still works).
   function onkey(e: KeyboardEvent) {
-    if (e.key !== '?' || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
     const t = e.target as HTMLElement | null;
     if (t && (t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName))) return;
-    toggleTips();
+    if (e.key === '?') toggleTips();
+    else if ((e.key === 'j' || e.key === 'k') && events.length) {
+      const i = events.findIndex((ev) => ev.id === eventId) + (e.key === 'j' ? 1 : -1);
+      if (i >= 0 && i < events.length) { win = 0; load(events[i].id); }
+    } else if (/^[1-4]$/.test(e.key) && detail) {
+      const i = Number(e.key) - 1;
+      if (detail.countries.some((c) => c.moves[i] != null)) win = i;
+    }
+  }
+
+  let shared = $state(false);
+  async function share() {
+    const data = { title: `Aftershock Earth: ${detail?.title ?? 'how markets react'}`, url: location.href };
+    try {
+      if (navigator.share) await navigator.share(data);
+      else { await navigator.clipboard.writeText(location.href); shared = true; setTimeout(() => (shared = false), 1800); }
+    } catch { /* cancelled or blocked: nothing to do */ }
   }
 
   async function load(id: string) {
@@ -125,7 +142,8 @@
     </div>
     <div class="right">
       <span class="tag">Daily history · US-listed country ETFs</span>
-      <Tip always focusable={false} text={`Help tips are ${prefs.helpTips ? 'on' : 'off'}. When on, hovering a dotted label explains what it shows and how it is calculated. Click or press ? to turn them ${prefs.helpTips ? 'off' : 'on'}.`}>
+      <button class="seg share" onclick={share} aria-live="polite">{shared ? 'Link copied' : 'Share'}</button>
+      <Tip always focusable={false} text={`Help tips are ${prefs.helpTips ? 'on' : 'off'}. When on, hovering a dotted label explains what it shows and how it is calculated. Click or press ? to turn them ${prefs.helpTips ? 'off' : 'on'}. Keys: j and k step through events, 1 to 4 pick the reaction window.`}>
         <button class="seg help" aria-label="Help tips" aria-pressed={prefs.helpTips} onclick={toggleTips}>?</button>
       </Tip>
     </div>
@@ -196,6 +214,7 @@
   .sub { margin-top: 4px; }
   .right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .retry { margin-left: 8px; }
+  .share { min-height: 36px; padding: 6px 12px; text-align: center; }
   .skeleton { display: grid; gap: 12px; grid-template-columns: 1fr; }
   .sk { background: var(--panel); border-radius: 4px; animation: pulse 1.4s ease-in-out infinite; }
   .sk.a { height: 120px; } .sk.b { height: 260px; } .sk.c { height: 160px; }

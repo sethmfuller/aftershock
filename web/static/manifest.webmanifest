@@ -1,0 +1,13 @@
+{
+  "name": "Aftershock Earth",
+  "short_name": "Aftershock",
+  "description": "How the world's markets react to big events.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#1e2024",
+  "theme_color": "#1e2024",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
