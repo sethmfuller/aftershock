@@ -69,6 +69,49 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(self.client.get("/api/events/zz").status_code, 404)
         self.assertEqual(self.client.get("/api/events/e1/countries/XX").status_code, 404)
 
+    def test_static_export_matches_api(self):
+        import json
+        from pathlib import Path
+        from scripts import export_static
+        out = Path(tempfile.mkdtemp()) / "data"
+        n_events, n_countries = export_static.export(out)
+        self.assertEqual(n_events, 8)
+        self.assertEqual(n_countries, 8 * 23)
+        read = lambda *p: json.loads(out.joinpath(*p).read_text())
+        self.assertEqual(read("events.json"), self.client.get("/api/events").json())
+        self.assertEqual(read("events", "e1.json"), self.client.get("/api/events/e1").json())
+        self.assertEqual(read("events", "e1", "JP.json"), self.client.get("/api/events/e1/countries/JP").json())
+
+    def test_static_export_no_holdings(self):
+        import json
+        from pathlib import Path
+        from scripts import export_static
+        out = Path(tempfile.mkdtemp()) / "data"
+        export_static.export(out, holdings=False)
+        jp = json.loads((out / "events" / "e1" / "JP.json").read_text())
+        self.assertEqual(jp["contributors"]["status"], "hidden")
+        self.assertNotIn("by_window", jp["contributors"])
+        # countries without holdings are unchanged
+        us = json.loads((out / "events" / "e1" / "US.json").read_text())
+        self.assertEqual(us["contributors"]["status"], "unavailable")
+
+    def test_hidden_holdings_also_hide_explanation(self):
+        from backend import api, db, explain
+        full = api._compute("e1")
+        country = next(c for c in full["countries"] if c["code"] == "JP")
+        contrib = api._contributors(country["etf"], full["date"])
+        evidence = explain.build_evidence(full, country, contrib)
+        conn = db.connect(os.environ["AFTERSHOCK_DB"])
+        try:
+            self.assertTrue(evidence["biggest_contributors"])
+            db.save_explanation(conn, "e1", "JP", {
+                "hash": explain.evidence_hash(evidence, "m"), "model": "m", "status": "ok",
+                "label": "Likely", "text": "Some text.", "cited_sources": []})
+        finally:
+            conn.close()
+        self.assertEqual(api.reaction_payload("e1", "JP")["explanation"]["status"], "ok")
+        self.assertEqual(api.reaction_payload("e1", "JP", holdings=False)["explanation"]["status"], "hidden")
+
 
 if __name__ == "__main__":
     unittest.main()

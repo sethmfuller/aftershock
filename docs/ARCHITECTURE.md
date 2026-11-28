@@ -100,7 +100,9 @@ Development runs two processes:
 | API | `.venv/bin/uvicorn backend.api:app --port 8000` | 8000 |
 | Web | `cd web && npm run dev` | 5173, proxies `/api` to 8000 |
 
-The web app is built as a static site (`adapter-static`, SPA fallback), so in production it can be served from any static host with `/api` routed to the FastAPI service. There is no deployment configuration in the repository yet.
+The web app is built as a static site (`adapter-static`, SPA fallback), so in production it can be served from any static host with `/api` routed to the FastAPI service. 
+
+Public site (no server): `scripts/export_static.py` writes the API's responses to `web/static/data/*.json`, `npm run build:public` builds the front end in static mode to read those files, and `firebase.json` serves `web/build` on Firebase Hosting (SPA rewrite to `index.html`). `.firebaserc` holds a placeholder project id that the owner must replace. Nothing is deployed by the scripts; the owner runs `firebase deploy`. Data changes reach the site only by re-exporting, rebuilding and redeploying.
 
 The API uses in-process `lru_cache` for computed events, price series and holdings. That is correct for a single process and a read-mostly database, with these consequences:
 
@@ -139,7 +141,7 @@ The API uses in-process `lru_cache` for computed events, price series and holdin
 
 | Layer | How |
 | --- | --- |
-| Backend logic | `python -m unittest discover -s tests` (33 offline tests: metrics, provider parsing, API with a synthetic database, holdings parsing, explanation checks with a fake model client). |
+| Backend logic | `python -m unittest discover -s tests` (36 offline tests: metrics, provider parsing, API and static export with a synthetic database, holdings parsing, explanation checks with a fake model client). |
 | Front end | `cd web && npm run check` (svelte-check, TypeScript strict) and `npm run build`. |
 | Data sanity | `scripts/check_events.py` prints each event's reaction table for comparison with what actually happened. |
 

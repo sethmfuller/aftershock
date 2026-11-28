@@ -20,15 +20,16 @@ Clarified decisions:
 - FastAPI server (3 read-only endpoints) and SvelteKit app (list, map, tiles, country panel).
 - Holdings and contributions for Japan, Korea, Taiwan and the United States only.
 - AI explanation pipeline with code checks. Built and tested with a fake client. Nothing generated yet.
-- 33 offline tests; svelte-check clean.
+- 36 offline tests; svelte-check clean.
+- Static export, static-mode front end build and Firebase config (not deployed).
 
 ## Stages
 
-### Stage 1: static export and Firebase Hosting (approved, not started)
+### Stage 1: static export and Firebase Hosting (built 2026-11-28; waiting on you)
 
 Goal: the history explorer online, with no server.
 
-Work (me):
+Done (me), see [RUNNING.md](RUNNING.md) for commands. Not yet checked in a browser, so open the built site once (`npx vite preview --mode static` from `web/`) before deploying:
 
 1. `scripts/export_static.py`: runs the API's calculations once per event and country and writes JSON files with the same shapes the API returns: `events.json`, `events/{id}.json`, `events/{id}/{code}.json`. Flag `--no-holdings` leaves out contributors, and the country panel shows a labelled "unavailable" state instead.
 2. Front end: read `/data/*.json` instead of `/api/*` for the public build (a build-time switch; local dev keeps using the API).
@@ -37,7 +38,7 @@ Work (me):
 
 Work (you):
 
-1. Create a Google account/Firebase project (or tell me you have one) and choose the project id.
+1. Create a Google account/Firebase project (or tell me you have one) and put its project id in `.firebaserc` (currently a placeholder).
 2. Install the Firebase CLI and log in; run `firebase deploy` yourself. I will not deploy for you.
 
 Blockers: the Firebase project; licensing for public display of prices (Yahoo's endpoint is unofficial). Deploy only after you have decided you are comfortable with the price-data licensing.
@@ -120,7 +121,7 @@ Not tied to a stage; pick up when convenient.
 
 ## Order at a glance
 
-1. Stage 1 (static export, Firebase config), in parallel with stage 2 (verification).
+1. Stage 1 (static export and Firebase config built; you create the project and deploy), in parallel with stage 2 (verification).
 2. Stage 3 (AI-curated events), so the site keeps growing after launch.
 3. Stage 4 (small model), after you read the first real explanations.
 4. Stage 5 when licensing is settled.

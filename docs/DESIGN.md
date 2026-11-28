@@ -135,6 +135,7 @@ File: `backend/api.py`. Details of each endpoint are in [API.md](API.md); this s
 - **Explanations.** `_explanation` reads SQLite on each request and returns `ok` or `unavailable` with a reason (missing, rejected, or stale).
 - **Errors.** Unknown event or country gives HTTP 404 with `{"detail": "..."}`.
 - **CORS.** Only `http://localhost:5173`, GET only.
+- **Country payload.** `reaction_payload(event_id, code, holdings=True)` builds the country response (raises `LookupError` for an unknown event or country, which the endpoint turns into 404). With `holdings=False` it replaces contributors, and any explanation written from contributor evidence, with a `hidden` state. The static export uses it.
 - **Event list extras.** `fell` (countries with a negative event-day move), `countries` (count with a value) and `largest_fall` (the country with the most negative event-day percent move, or null if none fell) are computed in `list_events`.
 
 Consequence of the caches: restart the API after changing prices or holdings. Explanations do not need a restart.
@@ -147,6 +148,7 @@ Consequence of the caches: restart the API after changing prices or holdings. Ex
 | `scripts/check_events.py` | Print the reaction table per event | Used to sanity-check the numbers against what happened. |
 | `scripts/import_holdings.py` | Load holdings; fetch company prices | See section 6. |
 | `scripts/generate_explanations.py` | Generate and cache explanations | See section 7. |
+| `scripts/export_static.py` | Write the API responses as static JSON | `web/static/data/` by default; removes and rewrites only `events.json` and `events/` there. `--no-holdings` hides contributors and the explanations that used them. Reuses `backend/api.py`, so needs fastapi. |
 | `web/scripts/build_map.mjs` | Precompute map paths | `npm run map`; see section 10. |
 
 ## 10. Front end
@@ -171,8 +173,8 @@ Stack: SvelteKit 3, Svelte 5 (runes), TypeScript strict, `adapter-static` with a
 
 ### Library (`src/lib`)
 
-- `api.ts`: `listEvents`, `getEvent`, `getCountry` (fetch wrappers).
-- `types.ts`: TypeScript mirrors of the API shapes, including the `unavailable` and `ok` variants.
+- `api.ts`: `listEvents`, `getEvent`, `getCountry` (fetch wrappers). Reads `/api/...` normally; in `--mode static` (`npm run build:public`) reads `/data/...json` instead.
+- `types.ts`: TypeScript mirrors of the API shapes, including the `ok`, `unavailable` and `hidden` variants.
 - `format.ts`: number formatting, colour scales, envelope and signed-line point builders.
 - `layout.ts`: tile positions and the list of small countries.
 - `geo.json`: generated map data (about 110 KB).
@@ -206,7 +208,7 @@ From `aftershock-mock.dc.html` and the brief. Flat design on a gray base: page `
 | File | Covers |
 | --- | --- |
 | `tests/test_backend.py` | Window moves (base is the close before the event), unusualness, `sqrt` window scaling, insufficient history giving `None`, magnitude and labels; idempotent upserts; incremental fetch and failure handling with a fake provider; Yahoo parsing (null closes, timezone offset, error payload). `daily_trace` and `world_trace` have no direct unit tests; they are exercised only through the API test. |
-| `tests/test_api.py` | Endpoints against a synthetic database: list ordering, event shape, sources present and unchecked, contributors `ok` and `unavailable`, 404s. |
+| `tests/test_api.py` | Endpoints against a synthetic database: list ordering, event shape, sources present and unchecked, contributors `ok` and `unavailable`, 404s. Static export: files equal the API responses; `--no-holdings` gives `hidden` contributors and hides an explanation written from contributor evidence. |
 | `tests/test_holdings.py` | iShares CSV and `.xls` parsing, symbol mapping, bad file, contribution ranking, skipping holdings with no prices. |
 | `tests/test_explain.py` | Evidence contents, accepted and rejected answers (invented number, small invented measurement, wrong direction, nearest direction word, number after a month or capitalised word, cause without source, bad index, refusal, cut-off answer, bad JSON), request shape (model, schema, effort, max_tokens), hash changes. |
 

@@ -18,7 +18,7 @@ export interface EventDetail {
   windows: string[]; world_trace: WorldPoint[];
   countries: CountryReaction[]; method_note: string;
 }
-export interface Unavailable { status: 'unavailable'; detail: string; items?: unknown[] }
+export interface Unavailable { status: 'unavailable' | 'hidden'; detail: string; items?: unknown[] }
 export interface Contributor { ticker: string; name: string; weight: number; move: number; contribution: number }
 export interface ContributorsOk {
   status: 'ok'; by_window: Contributor[][]; as_of: string | null; source: string;

@@ -11,11 +11,12 @@ Where things live:
 
 ## Status (what exists today)
 
-- Done and verified: price download (23 ETFs, daily, 2019 to now, from Yahoo's chart endpoint); metrics (volatility 0.7 to 2.9 percent a day, plausible); curated events; FastAPI server (backend/api.py); SvelteKit app in web/ with the world map (Natural Earth, precomputed paths, zoom), tile view and three panes; holdings importer and contributions; curated source links; evidence-only explanation generator (checks reject invented numbers, including small ones with a unit, and reversed directions). 33 offline Python tests pass, svelte-check is clean.
+- Done and verified: price download (23 ETFs, daily, 2019 to now, from Yahoo's chart endpoint); metrics (volatility 0.7 to 2.9 percent a day, plausible); curated events; FastAPI server (backend/api.py); SvelteKit app in web/ with the world map (Natural Earth, precomputed paths, zoom), tile view and three panes; holdings importer and contributions; curated source links; evidence-only explanation generator (checks reject invented numbers, including small ones with a unit, and reversed directions). 36 offline Python tests pass, svelte-check is clean. Static export (scripts/export_static.py, `npm run build:public`, firebase.json) is built and builds locally but is untested in a browser and undeployed.
 - Built but has no data yet:
   - AI explanations: need ANTHROPIC_API_KEY in the user's shell (never in a file). Nothing has been generated, and the real API call is untested (tests use a fake client). Refusal fallbacks are not enabled. The request uses max_tokens 16000 and effort medium; a cut-off answer is rejected.
   - Contributors: only EWJ, EWY, EWT and SPY (US, from the iShares MSCI USA ETF file) have holdings loaded (iShares .xls files the user downloaded; scripts/import_holdings.py). Prices cover the top 10 holdings of each. Other countries show an empty state.
-- Not built: static export, Firebase config, AI-curated events, company markers on the zoomed map (the map says so).
+- Firebase: `.firebaserc` has a placeholder project id; the owner creates the project and runs `firebase deploy`.
+- Not built: AI-curated events, company markers on the zoomed map (the map says so).
 - Findings to keep in mind:
   - US-listed ETFs trade in US hours, so Asian and European reactions can land a day late or early. Aug 5 2024 shows Taiwan and Korea as most unusual, not Japan; Japan's contributions do not add up to the EWJ move because company moves use Tokyo closes. Decision: keep the numbers, state the caveat in the UI (done), revisit with local index data in v2.
   - The tariff event is dated 2025-04-03 (first trading day after the Apr 2 announcement).

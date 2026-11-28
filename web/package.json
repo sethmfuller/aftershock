@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite dev",
     "build": "vite build",
+    "build:public": "vite build --mode static",
     "preview": "vite preview",
     "map": "node scripts/build_map.mjs",
     "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json"

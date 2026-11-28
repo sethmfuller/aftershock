@@ -73,6 +73,8 @@
         <p class="small">Based on: {#each expl.cited_sources as i, n}{#if event.sources[i]}{n ? '; ' : ''}<a href={event.sources[i].url} target="_blank" rel="noopener noreferrer">{event.sources[i].outlet}</a>{/if}{/each}. About the event day, not later windows.</p>
       {/if}
       <p class="small">{expl.detail} Model: {expl.model}.</p>
+    {:else if expl?.status === 'hidden'}
+      <div class="empty">{expl.detail}</div>
     {:else}
       <div class="empty">{expl?.detail ?? pending} Nothing is stated as a cause without evidence.</div>
     {/if}
@@ -90,6 +92,8 @@
       <p class="small">Fund weight × company move, in percentage points of the fund. Holdings as of {contrib.as_of ?? 'an unknown date'}, from {contrib.source}. {contrib.detail}</p>
     {:else if contrib?.status === 'ok'}
       <div class="empty">No company price data for this window.</div>
+    {:else if contrib?.status === 'hidden'}
+      <div class="empty">{contrib.detail}</div>
     {:else}
       <div class="empty">{contrib?.detail ?? pending} Few companies from some countries trade on US exchanges, so this needs a holdings file for the ETF.</div>
     {/if}

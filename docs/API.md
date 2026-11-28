@@ -54,7 +54,7 @@ Written for developers calling or changing the HTTP API (the web app is its only
 
 **Null values.** `moves`, `z` and `vol` can be `null` when there is not enough price history (for example an event near the end of the data, or fewer than 60 days of history before it). `magnitude` and `level` are `null` if no country has an event-day value. Clients must handle `null`.
 
-**Honest empty states.** Pieces that are not available are returned as an object with `status: "unavailable"` and a human-readable `detail`, not as an error and not as placeholder data.
+**Honest empty states.** Pieces that are not available are returned as an object with `status: "unavailable"` (or `"hidden"`, see "Static export") and a human-readable `detail`, not as an error and not as placeholder data.
 
 **Errors.** Unknown event or country returns HTTP 404 with `{"detail": "unknown event"}` or `{"detail": "unknown country"}`. There are no other application-level errors. With an empty or missing price database the server does not fail: the list returns events with `magnitude: null`, `countries: 0` and `largest_fall: null`, the event detail has an empty `countries` array, and every country request returns 404 `unknown country`. Check `countries` in the list before assuming data is loaded.
 
@@ -284,6 +284,20 @@ Explanations describe the **event-day** move only, whichever window the client h
   "method_note": "Countries are represented by US-listed ETFs, which trade in US hours. Asian and European reactions can appear a day late or early."
 }
 ```
+
+---
+
+## Static export
+
+`scripts/export_static.py` writes these same responses as files, so the public site needs no server (see [RUNNING.md](RUNNING.md)). The shapes are identical; the paths differ:
+
+| API | File under `web/static/data/` |
+| --- | --- |
+| `GET /api/events` | `events.json` |
+| `GET /api/events/{id}` | `events/{id}.json` |
+| `GET /api/events/{id}/countries/{code}` | `events/{id}/{CODE}.json` (code upper case) |
+
+With `--no-holdings`, `contributors` is `{"status": "hidden", "items": [], "detail": "Company contributions are not shown in this release."}` for every country that has holdings loaded. An explanation that was written from contributor evidence (its text may name companies) becomes `{"status": "hidden", "detail": "..."}` too. Countries without holdings, and explanations written without contributors, are unchanged. `hidden` is only produced by the export, never by the live API.
 
 ---
 

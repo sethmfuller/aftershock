@@ -33,6 +33,16 @@ Other web commands (run in `web/`):
 
 Deep links for testing: `/?event=e1&sel=JP&zoom=1&view=tiles&win=1&mode=raw`.
 
+## Public static site (Firebase Hosting)
+
+No server is needed online. Export the data, build in static mode, then deploy:
+
+    .venv/bin/python scripts/export_static.py --no-holdings     # writes web/static/data/ (git-ignored)
+    cd web && npm run build:public                              # site plus data in web/build
+    cd .. && firebase deploy --only hosting                     # you run this; needs the Firebase CLI and login
+
+Use `--no-holdings` for any public release (company contributions are hidden until licensing is settled). Options: `--out`, `--db`. Before the first deploy, replace the placeholder project id in `.firebaserc`. Re-run all three steps whenever prices, events or explanations change. Plain `npm run build` still reads `/api` at runtime, but it also copies any exported `static/data` into `build/`.
+
 ## Holdings (company contributions)
 
 Contribution = fund weight x company move. Download the fund's holdings file yourself from the provider (for example "Download holdings" on an iShares fund page; `.csv` or `.xls`), then:

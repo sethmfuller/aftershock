@@ -42,6 +42,9 @@ HOLDINGS_CAVEAT = (
 )
 
 
+HOLDINGS_HIDDEN = "Company contributions are not shown in this release."
+
+
 @lru_cache(maxsize=1)
 def _holdings_data():
     """({etf: [holdings]}, {yahoo_symbol: series}) for ETFs that have holdings loaded."""
@@ -151,19 +154,37 @@ def get_event(event_id: str):
     return full
 
 
-@app.get("/api/events/{event_id}/countries/{code}")
-def get_reaction(event_id: str, code: str):
+def reaction_payload(event_id, code, holdings=True):
+    """One country's reaction to one event, as served by the country endpoint.
+
+    Raises LookupError("unknown event") or LookupError("unknown country"). With holdings=False
+    (the public static export) company contributors are replaced by a "hidden" state, and so
+    is any explanation that was written from contributor evidence, since its text may name companies.
+    """
     full = _compute(event_id)
     if full is None:
-        raise HTTPException(404, "unknown event")
+        raise LookupError("unknown event")
     country = next((c for c in full["countries"] if c["code"] == code.upper()), None)
     if country is None:
-        raise HTTPException(404, "unknown country")
+        raise LookupError("unknown country")
     contrib = _contributors(country["etf"], full["date"])
+    explanation = _explanation(event_id, country, explain.build_evidence(full, country, contrib))
+    if not holdings and contrib["status"] == "ok":
+        contrib = {"status": "hidden", "items": [], "detail": HOLDINGS_HIDDEN}
+        if explanation["status"] == "ok":
+            explanation = {"status": "hidden", "detail": HOLDINGS_HIDDEN}
     return {
         **country,
         "event": {k: full[k] for k in ("id", "date", "title")},
         "contributors": contrib,
-        "explanation": _explanation(event_id, country, explain.build_evidence(full, country, contrib)),
+        "explanation": explanation,
         "method_note": METHOD_NOTE,
     }
+
+
+@app.get("/api/events/{event_id}/countries/{code}")
+def get_reaction(event_id: str, code: str):
+    try:
+        return reaction_payload(event_id, code)
+    except LookupError as e:
+        raise HTTPException(404, str(e))

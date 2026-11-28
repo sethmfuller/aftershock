@@ -6,6 +6,13 @@ async function get<T>(path: string): Promise<T> {
   return r.json();
 }
 
-export const listEvents = () => get<EventSummary[]>('/api/events');
-export const getEvent = (id: string) => get<EventDetail>(`/api/events/${id}`);
-export const getCountry = (id: string, code: string) => get<CountryDetail>(`/api/events/${id}/countries/${code}`);
+// `npm run build:public` builds with --mode static: read the files written by scripts/export_static.py
+// (same shapes as the API) instead of calling the API. Dev and plain `npm run build` use /api.
+const staticData = import.meta.env.MODE === 'static';
+const base = staticData ? '/data' : '/api';
+const file = (path: string) => (staticData ? `${path}.json` : path);
+
+export const listEvents = () => get<EventSummary[]>(file(`${base}/events`));
+export const getEvent = (id: string) => get<EventDetail>(file(`${base}/events/${id}`));
+export const getCountry = (id: string, code: string) =>
+  get<CountryDetail>(staticData ? `${base}/events/${id}/${code.toUpperCase()}.json` : `${base}/events/${id}/countries/${code}`);
