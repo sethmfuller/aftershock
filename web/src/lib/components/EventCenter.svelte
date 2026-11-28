@@ -1,0 +1,137 @@
+<script lang="ts">
+  import type { EventDetail } from '$lib/types';
+  import { envelopePoints, longDate, magColor, metricText, toneFor, type Mode } from '$lib/format';
+  import WorldMap from './WorldMap.svelte';
+  import TileGrid from './TileGrid.svelte';
+
+  let { event, win, mode, view, selected, zoomed, onwin, onmode, onview, onpick, onzoomout }: {
+    event: EventDetail; win: number; mode: Mode; view: 'map' | 'tiles'; selected: string; zoomed: boolean;
+    onwin: (i: number) => void; onmode: (m: Mode) => void; onview: (v: 'map' | 'tiles') => void;
+    onpick: (code: string, zoom: boolean) => void; onzoomout: () => void;
+  } = $props();
+
+  const cs = $derived(event.countries);
+  const n = $derived(cs.length);
+  const fell = $derived(cs.filter((c) => (c.moves[win] ?? 0) < 0).length);
+  const upAfterMonth = $derived(cs.filter((c) => (c.moves[3] ?? -1) >= 0).length);
+  const top = $derived.by(() => {
+    const key = (c: (typeof cs)[number]) => Math.abs((mode === 'z' ? c.z[win] : c.moves[win]) ?? 0);
+    return [...cs].sort((a, b) => key(b) - key(a))[0];
+  });
+  // Windows end on trading-day offsets 0, 1, 5 and 21 from the event day.
+  const WIN_OFFSETS = [0, 1, 5, 21];
+  const tr = $derived(event.world_trace);
+  const markX = (off: number) => {
+    const i = tr.findIndex((p) => p.offset === off);
+    return i < 0 ? null : (i / (tr.length - 1)) * 100;
+  };
+</script>
+
+<section class="panel">
+  <div>
+    <div class="head">
+      <span class="label">{longDate(event.date)}</span>
+      <span class="badge" style:background={magColor(event.level)}>
+        MAGNITUDE {event.magnitude == null ? 'n/a' : event.magnitude.toFixed(1)}{#if event.level}{' · ' + event.level.toUpperCase()}{/if}
+      </span>
+    </div>
+    <h2>{event.title}</h2>
+    {#if event.note}<p class="note">{event.note}</p>{/if}
+  </div>
+
+  <div class="kpis">
+    <div class="kpi">
+      <div class="label">Fell at this point</div>
+      <div class="big" style:color="var(--fell)">{fell} <small>of {n}</small></div>
+    </div>
+    <div class="kpi">
+      <div class="label">{mode === 'z' ? 'Most unusual move' : 'Biggest move'}</div>
+      {#if top}
+        <div class="big nowrap">
+          {top.code}
+          <span class="mono" style:color={toneFor(top.moves[win])}>{metricText(top.z[win], mode, top.moves[win])}</span>
+        </div>
+      {/if}
+    </div>
+    <div class="kpi">
+      <div class="label">Up after one month</div>
+      <div class="big" style:color="var(--rose)">{upAfterMonth} <small>of {n}</small></div>
+    </div>
+  </div>
+
+  <div class="trace">
+    <div class="tracehead label"><span>World aftershock</span><span>Average size of move across {n} countries (x normal swing)</span></div>
+    <div class="plot">
+      <svg viewBox="0 0 600 72" preserveAspectRatio="none" role="img" aria-label="Average size of market moves around the event">
+        <line x1="0" y1="36" x2="600" y2="36" stroke="#3A3D44" vector-effect="non-scaling-stroke" />
+        <polygon points={envelopePoints(tr, 600, 72, 4)} fill="#3B82F6" fill-opacity="0.35" stroke="#3B82F6" stroke-width="1.5" vector-effect="non-scaling-stroke" />
+      </svg>
+      {#each WIN_OFFSETS as off, i}
+        {@const x = markX(off)}
+        {#if x != null}
+          <div class="mark" class:on={i === win} style:left="{x}%"></div>
+          <span class="marklabel" class:on={i === win} style:left="{x}%" style:top="{i % 2 ? 88 : 74}px" style:transform="translateX({i === 3 ? '-100%' : '0'})">{event.windows[i]}</span>
+        {/if}
+      {/each}
+    </div>
+  </div>
+
+  <div class="controls">
+    <span class="label">Show reaction at</span>
+    {#each event.windows as w, i}
+      <button class="seg blue" aria-pressed={i === win} onclick={() => onwin(i)}>{w}</button>
+    {/each}
+    <span class="right">
+      <button class="seg" aria-pressed={view === 'map'} onclick={() => onview('map')}>World map</button>
+      <button class="seg" aria-pressed={view === 'tiles'} onclick={() => onview('tiles')}>Tiles</button>
+      <span class="label gap">Measure</span>
+      <button class="seg" aria-pressed={mode === 'z'} onclick={() => onmode('z')}>Vs normal</button>
+      <button class="seg" aria-pressed={mode === 'raw'} onclick={() => onmode('raw')}>% move</button>
+    </span>
+  </div>
+
+  {#if view === 'map'}
+    <WorldMap countries={cs} {win} {mode} {selected} {zoomed} {onpick} {onzoomout} />
+  {:else}
+    <TileGrid countries={cs} {win} {mode} {selected} onpick={(c) => onpick(c, false)} />
+  {/if}
+
+  <div class="legend mono">
+    <span>Fell</span>
+    {#each ['#F5455A', '#B3303C', '#3A3D43', '#2A66DB', '#3B82F6'] as c}<i style:background={c}></i>{/each}
+    <span>Rose</span>
+    <span class="legnote">{mode === 'z' ? 'Colour shows how unusual the move is for each country.' : 'Colour shows the raw percent move.'}</span>
+  </div>
+  <div class="method">{event.method_note}</div>
+</section>
+
+<style>
+  .panel { flex: 999 1 480px; min-width: 0; background: var(--panel); border-radius: 4px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .badge { padding: 3px 8px; border-radius: 4px; font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; color: #fff; }
+  h2 { margin: 4px 0 0; font-family: var(--serif); font-weight: 600; font-size: 36px; line-height: 1.08; letter-spacing: -0.01em; }
+  .note { margin: 8px 0 0; font-size: 15px; line-height: 1.55; color: #d5d8de; max-width: 640px; }
+  .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .kpi { background: var(--page); border-radius: 4px; padding: 12px 14px; }
+  .big { margin-top: 6px; font-weight: 700; font-size: 28px; letter-spacing: -0.02em; }
+  .big small { font-size: 13px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
+  .nowrap { white-space: nowrap; font-size: 24px; }
+  .mono { font-family: var(--mono); font-size: 13px; font-weight: 500; }
+  .trace { background: var(--page); border-radius: 4px; padding: 10px 12px 8px; }
+  .tracehead { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; text-transform: none; }
+  .tracehead span:first-child { text-transform: uppercase; }
+  .plot { position: relative; height: 102px; }
+  .plot svg { position: absolute; left: 0; top: 0; width: 100%; height: 72px; }
+  .mark { position: absolute; top: 0; height: 72px; width: 0; border-left: 1px dashed var(--outline); }
+  .mark.on { border-color: var(--accent); }
+  .marklabel { position: absolute; top: 74px; white-space: nowrap; font-family: var(--mono); font-size: 10px; color: var(--muted); }
+  .marklabel.on { color: var(--accent); }
+  .controls { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .controls .label { margin-right: 6px; }
+  .right { margin-left: auto; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .gap { margin-left: 10px; }
+  .legend { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
+  .legend i { width: 18px; height: 12px; border-radius: 2px; display: inline-block; }
+  .legnote { margin-left: 12px; font-family: Inter, sans-serif; }
+  .method { font-size: 12px; line-height: 1.5; color: var(--muted); }
+</style>

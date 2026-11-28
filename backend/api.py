@@ -1,0 +1,169 @@
+"""FastAPI server: events, per-country reactions, traces. Run from the project root:
+
+    .venv/bin/uvicorn backend.api:app --port 8000
+"""
+import json
+import os
+from functools import lru_cache
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+
+from . import db, explain, holdings as holdings_mod, metrics
+from .events import EVENTS, SOURCES
+from .symbols import COUNTRIES
+
+METHOD_NOTE = (
+    "Countries are represented by US-listed ETFs, which trade in US hours. "
+    "Asian and European reactions can appear a day late or early."
+)
+
+app = FastAPI(title="Aftershock API")
+app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:5173"], allow_methods=["GET"])
+
+
+def _db_path():
+    return os.environ.get("AFTERSHOCK_DB", str(db.DEFAULT_DB))
+
+
+@lru_cache(maxsize=1)
+def _series():
+    conn = db.connect(_db_path())
+    try:
+        return {code: db.closes(conn, etf) for code, _, etf in COUNTRIES}
+    finally:
+        conn.close()
+
+
+HOLDINGS_CAVEAT = (
+    "Company moves use each company's home-exchange closes, which can be offset by a day from the "
+    "US-listed ETF, so contributions may not add up to the ETF's move. Weights are from the file's "
+    "date, not the event date, and local-currency moves are not converted to US dollars."
+)
+
+
+@lru_cache(maxsize=1)
+def _holdings_data():
+    """({etf: [holdings]}, {yahoo_symbol: series}) for ETFs that have holdings loaded."""
+    conn = db.connect(_db_path())
+    try:
+        by_etf, series = {}, {}
+        for _, _, etf in COUNTRIES:
+            rows = db.holdings(conn, etf)
+            if rows:
+                by_etf[etf] = rows
+                for h in rows:
+                    sym = h["yahoo_symbol"]
+                    if sym and sym not in series:
+                        series[sym] = db.closes(conn, sym)
+        return by_etf, series
+    finally:
+        conn.close()
+
+
+def _contributors(etf, event_date):
+    by_etf, series = _holdings_data()
+    rows = by_etf.get(etf)
+    if not rows:
+        return {"status": "unavailable", "items": [], "detail": "No holdings file loaded for %s." % etf}
+    per_window = [holdings_mod.contributors(rows, series, event_date, w) for w in range(len(metrics.WINDOW_OFFSETS))]
+    if not any(per_window):
+        return {"status": "unavailable", "items": [], "detail": "Holdings are loaded for %s but company prices are not." % etf}
+    return {
+        "status": "ok", "by_window": per_window, "as_of": rows[0]["as_of"], "source": rows[0]["source"],
+        "covered_weight": sum(h["weight"] for h in rows if h["yahoo_symbol"] in series),
+        "detail": HOLDINGS_CAVEAT,
+    }
+
+
+def _explanation(event_id, country, evidence):
+    """Cached model answer for this event and country, only if it was made from the same evidence."""
+    conn = db.connect(_db_path())
+    try:
+        row = db.get_explanation(conn, event_id, country["code"])
+    finally:
+        conn.close()
+    if not row:
+        return {"status": "unavailable", "detail": "No explanation has been generated for this country yet."}
+    if row["status"] != "ok":
+        return {"status": "unavailable", "detail": "The generated text failed its evidence checks, so it is not shown."}
+    if row["input_hash"] != explain.evidence_hash(evidence, row["model"]):
+        return {"status": "unavailable", "detail": "The evidence changed since this was written; it needs regenerating."}
+    cited = json.loads(row["cited_sources"] or "[]")
+    return {"status": "ok", "label": row["label"], "text": row["text"], "model": row["model"],
+            "generated_at": row["created_at"], "cited_sources": cited,
+            "detail": "Written by an AI model from the evidence shown in this panel and checked in code; it can still be wrong."}
+
+
+@lru_cache(maxsize=None)
+def _compute(event_id):
+    ev = next((e for e in EVENTS if e["id"] == event_id), None)
+    if ev is None:
+        return None
+    series = _series()
+    countries, traces = [], []
+    for code, name, etf in COUNTRIES:
+        s = series.get(code) or []
+        if not s:
+            continue
+        r = metrics.country_reaction(s, ev["date"])
+        trace = metrics.daily_trace(s, ev["date"], r["vol"])
+        traces.append(trace)
+        countries.append({
+            "code": code, "name": name, "etf": etf, "vol": r["vol"],
+            "moves": r["moves"], "z": r["z"], "trace": trace,
+        })
+    mag = metrics.event_magnitude([c["z"][0] for c in countries])
+    return {
+        "id": ev["id"], "date": ev["date"], "title": ev["title"], "cat": ev["cat"],
+        "note": ev.get("note"),
+        "sources": SOURCES.get(ev["id"], []),
+        "magnitude": mag, "level": metrics.magnitude_label(mag),
+        "windows": list(metrics.WINDOW_LABELS),
+        "world_trace": metrics.world_trace(traces),
+        "countries": countries,
+        "method_note": METHOD_NOTE,
+    }
+
+
+@app.get("/api/events")
+def list_events():
+    """Events with magnitude and world trace, newest first."""
+    out = []
+    for ev in sorted(EVENTS, key=lambda e: e["date"], reverse=True):
+        full = _compute(ev["id"])
+        item = {k: full[k] for k in ("id", "date", "title", "cat", "magnitude", "level", "world_trace")}
+        day0 = [(c["code"], c["z"][0], c["moves"][0]) for c in full["countries"] if c["z"][0] is not None]
+        item["fell"] = sum(1 for _, _, m in day0 if m is not None and m < 0)
+        item["countries"] = len(day0)
+        worst = min(day0, key=lambda t: t[1]) if day0 else None
+        item["worst"] = {"code": worst[0], "z": worst[1]} if worst else None
+        out.append(item)
+    return out
+
+
+@app.get("/api/events/{event_id}")
+def get_event(event_id: str):
+    full = _compute(event_id)
+    if full is None:
+        raise HTTPException(404, "unknown event")
+    return full
+
+
+@app.get("/api/events/{event_id}/countries/{code}")
+def get_reaction(event_id: str, code: str):
+    full = _compute(event_id)
+    if full is None:
+        raise HTTPException(404, "unknown event")
+    country = next((c for c in full["countries"] if c["code"] == code.upper()), None)
+    if country is None:
+        raise HTTPException(404, "unknown country")
+    contrib = _contributors(country["etf"], full["date"])
+    return {
+        **country,
+        "event": {k: full[k] for k in ("id", "date", "title")},
+        # Explanations are not built yet: an honest empty state, never placeholder text.
+        "contributors": contrib,
+        "explanation": _explanation(event_id, country, explain.build_evidence(full, country, contrib)),
+        "method_note": METHOD_NOTE,
+    }

@@ -1,0 +1,15 @@
+:root {
+  --page: #1e2024; --panel: #2a2c31; --tile: #3a3d43; --land: #2e3136;
+  --text: #f2f3f5; --muted: #a0a4ad; --soft: #c9ccd3; --line: #3a3d44; --outline: #4a4d55;
+  --rose: #6fa8ff; --fell: #ff6b74; --accent: #3b82f6;
+  --mono: 'JetBrains Mono', ui-monospace, monospace;
+  --serif: Newsreader, Georgia, serif;
+}
+html, body { margin: 0; background: var(--page); color: var(--text); font-family: Inter, system-ui, sans-serif; }
+button { font: inherit; cursor: pointer; border: 0; text-align: left; color: inherit; }
+button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+.label { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; }
+.empty { padding: 10px 12px; border: 1px dashed var(--outline); border-radius: 4px; font-size: 13px; line-height: 1.5; color: var(--soft); }
+.seg { padding: 8px 14px; border-radius: 4px; font-family: var(--mono); font-size: 12px; min-height: 36px; background: var(--page); color: var(--soft); border: 1px solid var(--outline); }
+.seg[aria-pressed='true'] { background: var(--text); color: var(--page); border-color: var(--text); }
+.seg.blue[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); }

@@ -1,0 +1,138 @@
+<script lang="ts">
+  import type { CountryDetail, CountryReaction, EventDetail } from '$lib/types';
+  import { metricText, pct1, pct2, signedLine, toneFor, type Mode } from '$lib/format';
+
+  let { event, country, detail, win, mode }: {
+    event: EventDetail; country: CountryReaction; detail: CountryDetail | null; win: number; mode: Mode;
+  } = $props();
+  const contrib = $derived(detail?.contributors);
+  const expl = $derived(detail?.explanation);
+  const items = $derived(contrib?.status === 'ok' ? contrib.by_window[win] ?? [] : []);
+
+  const z = $derived(country.z[win]);
+  const move = $derived(country.moves[win]);
+  const zAbs = $derived(Math.abs(z ?? 0));
+  const zLabel = $derived(zAbs < 1 ? 'Normal day' : zAbs < 2 ? 'Notable' : zAbs < 3 ? 'Large' : 'Extreme');
+  const zColor = $derived(z == null || zAbs < 1 ? 'var(--soft)' : z < 0 ? 'var(--fell)' : 'var(--rose)');
+  const maxZ = $derived(Math.max(3, ...country.trace.map((p) => Math.abs(p.z ?? 0))));
+  const evIdx = $derived(country.trace.findIndex((p) => p.offset === 0));
+</script>
+
+<aside class="panel">
+  <div class="top">
+    <div>
+      <h2>{country.name}</h2>
+      <div class="label">Tracked through {country.etf}</div>
+    </div>
+    <div class="move" style:color={toneFor(move)}>{move == null ? 'n/a' : pct2(move)}</div>
+  </div>
+
+  <div class="box">
+    <div class="rowb"><span class="label">How unusual</span><span class="mono" style:color={zColor}>{z == null ? '' : zLabel}</span></div>
+    <div class="zbig" style:color={zColor}>{z == null ? 'n/a' : zAbs.toFixed(1) + 'x'} <small>a normal swing</small></div>
+    <div class="gauge"><div class="needle" style:left="{Math.min(zAbs / 4, 1) * 100}%" style:background={zColor}></div></div>
+    <div class="ticks"><span>0</span><span>1x</span><span>2x</span><span>3x</span><span>4x+</span></div>
+    {#if country.vol}
+      <p class="small">{country.name} normally moves about ±{country.vol.toFixed(1)}% on a typical day (trailing year before the event), so a bigger gap from normal means a bigger surprise.</p>
+    {/if}
+  </div>
+
+  <div>
+    <div class="label mb">Reaction over time</div>
+    <div class="spark">
+      <svg viewBox="0 0 300 70" preserveAspectRatio="none" role="img" aria-label="Daily size of move around the event, relative to normal">
+        <line x1="0" y1="35" x2="300" y2="35" stroke="#3A3D44" vector-effect="non-scaling-stroke" />
+        {#if evIdx > 0}
+          <line x1={(evIdx / (country.trace.length - 1)) * 300} y1="0" x2={(evIdx / (country.trace.length - 1)) * 300} y2="70" stroke="#4A4D55" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" />
+        {/if}
+        <polyline points={signedLine(country.trace, 300, 70, maxZ)} fill="none" stroke={toneFor(move)} stroke-width="1.5" vector-effect="non-scaling-stroke" />
+      </svg>
+    </div>
+    <div class="bars">
+      {#each event.windows as w, i}
+        <div class="bar">
+          <span class="mono" style:color={toneFor(country.moves[i])}>{metricText(country.z[i], mode, country.moves[i])}</span>
+          <span class="small">{w}</span>
+        </div>
+      {/each}
+    </div>
+  </div>
+
+  <div class="sec">
+    <div class="rowb">
+      <span class="label">Why it moved</span>
+      <span class="chip">{expl?.status === 'ok' ? expl.label : 'Not available'}</span>
+    </div>
+    {#if expl?.status === 'ok'}
+      <p class="why">{expl.text}</p>
+      {#if expl.cited_sources.length}
+        <p class="small">Based on: {#each expl.cited_sources as i, n}{#if event.sources[i]}{n ? '; ' : ''}<a href={event.sources[i].url} target="_blank" rel="noopener noreferrer">{event.sources[i].outlet}</a>{/if}{/each}. About the event day, not later windows.</p>
+      {/if}
+      <p class="small">{expl.detail} Model: {expl.model}.</p>
+    {:else}
+      <div class="empty">{expl?.detail ?? 'Loading…'} Nothing is stated as a cause without evidence.</div>
+    {/if}
+  </div>
+
+  <div class="sec">
+    <div class="label mb">Biggest contributors</div>
+    {#if contrib?.status === 'ok' && items.length}
+      {#each items as it}
+        <div class="player">
+          <span>{it.name} <span class="small">{it.weight.toFixed(1)}% of fund · {pct1(it.move)}</span></span>
+          <span class="mono" style:color={toneFor(it.contribution)}>{it.contribution >= 0 ? '+' : '-'}{Math.abs(it.contribution).toFixed(2)} pts</span>
+        </div>
+      {/each}
+      <p class="small">Fund weight × company move, in percentage points of the fund. Holdings as of {contrib.as_of ?? 'an unknown date'}, from {contrib.source}. {contrib.detail}</p>
+    {:else if contrib?.status === 'ok'}
+      <div class="empty">No company price data for this window.</div>
+    {:else}
+      <div class="empty">{contrib?.detail ?? 'Loading…'} Few companies from some countries trade on US exchanges, so this needs a holdings file for the ETF.</div>
+    {/if}
+  </div>
+
+  <div class="sec">
+    <div class="label mb">Sources</div>
+    {#each event.sources as src}
+      <a class="src" href={src.url} target="_blank" rel="noopener noreferrer">
+        <span class="srct">{src.title}</span>
+        <span class="small">{src.outlet}{src.date ? ' · ' + src.date : ''}{src.checked ? '' : ' · not yet checked'}</span>
+      </a>
+    {:else}
+      <div class="empty">No sources have been added for this event yet.</div>
+    {/each}
+    <p class="small">Event-level coverage, not specific to {country.name}. Price data: Yahoo Finance daily history, via {country.etf}.</p>
+  </div>
+</aside>
+
+<style>
+  .panel { flex: 0 1 310px; min-width: 0; background: var(--panel); border-radius: 4px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  h2 { margin: 0 0 4px; font-weight: 800; font-size: 28px; letter-spacing: -0.03em; line-height: 1.1; }
+  .move { font-family: var(--mono); font-weight: 500; font-size: 22px; }
+  .box { background: var(--page); border-radius: 4px; padding: 12px; }
+  .rowb { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .mono { font-family: var(--mono); font-size: 12px; }
+  .zbig { margin-top: 6px; font-weight: 800; font-size: 30px; letter-spacing: -0.03em; }
+  .zbig small { font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
+  .gauge { position: relative; height: 8px; margin-top: 10px; background: var(--tile); border-radius: 2px; }
+  .needle { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -1px; border-radius: 1px; }
+  .ticks { display: flex; justify-content: space-between; margin-top: 4px; font-family: var(--mono); font-size: 10px; color: var(--muted); }
+  .small { margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
+  .bar .small { margin: 0; font-size: 11px; }
+  .mb { margin-bottom: 6px; }
+  .spark { position: relative; height: 70px; background: var(--page); border-radius: 4px; }
+  .spark svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .bars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+  .bar { display: flex; flex-direction: column; gap: 2px; }
+  .sec { border-top: 1px solid var(--line); padding-top: 12px; }
+  .chip { padding: 2px 8px; border-radius: 4px; border: 1px solid var(--outline); font-family: var(--mono); font-size: 11px; color: var(--soft); }
+  .player { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; font-size: 14px; }
+  .src { display: block; padding: 8px 10px; border: 1px solid var(--outline); border-radius: 4px; margin-bottom: 6px; text-decoration: none; color: var(--text); }
+  .src:hover { border-color: var(--accent); }
+  .srct { display: block; font-size: 13px; line-height: 1.4; }
+  .src .small { margin: 2px 0 0; }
+  .why { margin: 0; font-size: 15px; line-height: 1.6; }
+  .small a { color: var(--rose); }
+  .sec .rowb { margin-bottom: 8px; }
+</style>

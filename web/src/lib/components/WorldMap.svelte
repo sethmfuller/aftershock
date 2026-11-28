@@ -1,0 +1,79 @@
+<script lang="ts">
+  import geo from '$lib/geo.json';
+  import type { CountryReaction } from '$lib/types';
+  import { fillFor, type Mode } from '$lib/format';
+  import { SMALL_COUNTRIES } from '$lib/layout';
+
+  let { countries, win, mode, selected, zoomed, onpick, onzoomout }: {
+    countries: CountryReaction[]; win: number; mode: Mode; selected: string; zoomed: boolean;
+    onpick: (code: string, zoom: boolean) => void; onzoomout: () => void;
+  } = $props();
+
+  type GeoCountry = { d: string; bb: number[]; cen: number[]; name: string };
+  const G = geo.c as Record<string, GeoCountry>;
+  const value = (c: CountryReaction) => (mode === 'z' ? c.z[win] : c.moves[win]);
+  const byCode = $derived(new Map(countries.map((c) => [c.code, c])));
+  // Draw the selected country last so its outline is on top.
+  const order = $derived(
+    countries.map((c) => c.code).filter((c) => G[c]).sort((a, b) => (a === selected ? 1 : 0) - (b === selected ? 1 : 0))
+  );
+
+  const view = $derived.by(() => {
+    if (!zoomed || !G[selected]) return { k: 1, tx: 0, ty: 0 };
+    const [x0, y0, x1, y1] = G[selected].bb;
+    const k = Math.max(1.4, Math.min(9, geo.W / ((x1 - x0) * 2.4), geo.H / ((y1 - y0) * 2.4)));
+    return { k, tx: geo.W / 2 - (k * (x0 + x1)) / 2, ty: geo.H / 2 - (k * (y0 + y1)) / 2 };
+  });
+  const selName = $derived(byCode.get(selected)?.name ?? '');
+</script>
+
+<div class="map">
+  <svg viewBox="0 0 {geo.W} {geo.H}" role="img" aria-label="World map coloured by market reaction">
+    <g class="scene" style:transform="translate({view.tx}px, {view.ty}px) scale({view.k})">
+      <path d={geo.rest} fill="#2E3136" stroke="#1E2024" stroke-width="0.9" vector-effect="non-scaling-stroke" />
+      {#each order as code (code)}
+        {@const c = byCode.get(code)!}
+        <path
+          d={G[code].d}
+          fill={fillFor(value(c), mode)}
+          stroke={code === selected ? '#F2F3F5' : '#1E2024'}
+          stroke-width={code === selected ? 2 : 0.9}
+          vector-effect="non-scaling-stroke"
+          stroke-linejoin="round"
+          role="button"
+          tabindex="0"
+          aria-label={c.name}
+          onclick={() => onpick(code, true)}
+          onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && onpick(code, true)}
+        />
+      {/each}
+    </g>
+  </svg>
+  {#if !zoomed}
+    {#each SMALL_COUNTRIES as code}
+      {#if G[code] && byCode.get(code)}
+        <button
+          class="dot" class:on={code === selected}
+          style:left="{(G[code].cen[0] / geo.W) * 100}%" style:top="{(G[code].cen[1] / geo.H) * 100}%"
+          aria-label={byCode.get(code)!.name} onclick={() => onpick(code, true)}
+        ></button>
+      {/if}
+    {/each}
+  {:else}
+    <div class="tag">{selName} <span>company markers need a data source (not built yet)</span></div>
+    <button class="out" onclick={onzoomout}>World view</button>
+  {/if}
+</div>
+
+<style>
+  .map { position: relative; background: var(--page); border-radius: 4px; overflow: hidden; aspect-ratio: 1000 / 520; }
+  svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .scene { transform-origin: 0 0; transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  path[role='button'] { cursor: pointer; outline: none; }
+  path[role='button']:focus-visible { stroke: #fff; stroke-width: 2; }
+  .dot { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; padding: 0; border-radius: 50%; background: transparent; border: 1.5px solid #f2f3f5; }
+  .dot.on { background: #f2f3f5; }
+  .tag { position: absolute; top: 10px; left: 10px; display: flex; align-items: center; gap: 8px; background: var(--page); border-radius: 4px; padding: 6px 10px; font-size: 12px; font-weight: 700; }
+  .tag span { font-family: var(--mono); font-weight: 500; font-size: 11px; color: var(--muted); }
+  .out { position: absolute; top: 10px; right: 10px; padding: 6px 12px; border-radius: 4px; background: var(--text); color: var(--page); font-family: var(--mono); font-size: 12px; min-height: 32px; }
+</style>

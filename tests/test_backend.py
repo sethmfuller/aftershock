@@ -1,0 +1,129 @@
+import math
+import sys
+import unittest
+from datetime import date, timedelta
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+
+from backend import db, metrics  # noqa: E402
+from backend.providers import YahooChartProvider  # noqa: E402
+from scripts import fetch_history  # noqa: E402
+
+
+def make_series(n=400, start=date(2023, 1, 2), drift=0.0003, shock_day=None, shock=-0.05):
+    """Weekday-only synthetic closes with small deterministic wiggle and one optional shock."""
+    out, price, d, i = [], 100.0, start, 0
+    while len(out) < n:
+        if d.weekday() < 5:
+            r = drift + 0.004 * math.sin(i * 1.7)
+            if shock_day and d.isoformat() == shock_day:
+                r = shock
+            price *= 1 + r
+            out.append((d.isoformat(), price))
+            i += 1
+        d += timedelta(days=1)
+    return out
+
+
+class FakeProvider:
+    name = "fake"
+
+    def __init__(self, fail=()):
+        self.fail = set(fail)
+        self.calls = []
+
+    def fetch_daily(self, symbol, start, end):
+        self.calls.append((symbol, start, end))
+        if symbol in self.fail:
+            from backend.providers import ProviderError
+            raise ProviderError("boom")
+        rows = []
+        for d, p in make_series():
+            if start.isoformat() <= d <= end.isoformat():
+                rows.append({"date": d, "open": p, "high": p, "low": p, "close": p, "adj_close": p, "volume": 1})
+        return rows
+
+
+class MetricsTests(unittest.TestCase):
+    def test_window_moves_use_close_before_event(self):
+        s = make_series(shock_day="2024-02-06", shock=-0.05)
+        moves = metrics.window_moves(s, "2024-02-06")
+        self.assertAlmostEqual(moves[0], -5.0, places=6)  # event day = the shock exactly
+        self.assertEqual(len(moves), 4)
+
+    def test_unusualness_large_for_shock_small_for_noise(self):
+        s = make_series(shock_day="2024-02-06", shock=-0.05)
+        r = metrics.country_reaction(s, "2024-02-06")
+        self.assertLess(r["z"][0], -5)  # normal swing is about 0.3%, so a 5% drop is huge
+        calm = metrics.country_reaction(s, "2023-12-04")
+        self.assertLess(abs(calm["z"][0]), 3)
+
+    def test_window_scaling_is_sqrt_of_days(self):
+        z = metrics.unusualness(4.0, 1.0, 4)
+        self.assertAlmostEqual(z, 2.0)
+
+    def test_not_enough_history_gives_none(self):
+        s = make_series(n=30)
+        self.assertIsNone(metrics.typical_daily_vol(s, "2099-01-01"))
+
+    def test_magnitude_and_labels(self):
+        self.assertAlmostEqual(metrics.event_magnitude([2.0, -2.0]), 6.6)
+        self.assertEqual(metrics.magnitude_label(6.6), "Strong")
+        self.assertEqual(metrics.magnitude_label(9.9), "Great")
+        self.assertEqual(metrics.magnitude_label(4.9), "Minor")
+        self.assertIsNone(metrics.event_magnitude([None]))
+        self.assertEqual(metrics.event_magnitude([100.0]), 9.9)
+
+
+class DbAndFetchTests(unittest.TestCase):
+    def test_upsert_is_idempotent(self):
+        conn = db.connect(":memory:")
+        rows = [{"date": "2024-01-02", "close": 1.0, "adj_close": 1.0}]
+        db.upsert_prices(conn, "X", rows)
+        rows[0]["adj_close"] = 2.0
+        db.upsert_prices(conn, "X", rows)
+        self.assertEqual(db.closes(conn, "X"), [("2024-01-02", 2.0)])
+
+    def test_fetch_incremental_and_failures(self):
+        conn_path = ":memory:"
+        # Use a real temp file so state persists across the two runs.
+        import tempfile, os
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "t.db")
+            prov = FakeProvider(fail={"BAD"})
+            logs = []
+            fails = fetch_history.run(["GOOD", "BAD"], date(2023, 1, 1), date(2024, 6, 1), path, prov, pause=0, out=logs.append)
+            self.assertEqual(fails, ["BAD"])
+            conn = db.connect(path)
+            n1 = len(db.closes(conn, "GOOD"))
+            self.assertGreater(n1, 300)
+            # second run only asks for a short overlap window, not the whole range
+            prov2 = FakeProvider()
+            fetch_history.run(["GOOD"], date(2023, 1, 1), date(2024, 6, 1), path, prov2, pause=0, out=logs.append)
+            self.assertGreater(prov2.calls[0][1], date(2024, 4, 1))
+            self.assertEqual(len(db.closes(conn, "GOOD")), n1)
+
+
+class YahooParseTests(unittest.TestCase):
+    def test_parse_skips_null_closes_and_applies_offset(self):
+        payload = {"chart": {"result": [{
+            "meta": {"gmtoffset": -18000},
+            "timestamp": [1704205800, 1704292200, 1704378600],  # 14:30 UTC on Jan 2, 3, 4 2024
+            "indicators": {
+                "quote": [{"open": [1, 2, None], "high": [1, 2, None], "low": [1, 2, None],
+                           "close": [1.5, 2.5, None], "volume": [10, 20, None]}],
+                "adjclose": [{"adjclose": [1.4, 2.4, None]}],
+            }}], "error": None}}
+        rows = YahooChartProvider.parse(payload)
+        self.assertEqual([r["date"] for r in rows], ["2024-01-02", "2024-01-03"])
+        self.assertEqual(rows[1]["adj_close"], 2.4)
+
+    def test_parse_error_payload_raises(self):
+        from backend.providers import ProviderError
+        with self.assertRaises(ProviderError):
+            YahooChartProvider.parse({"chart": {"error": {"code": "Not Found"}, "result": None}})
+
+
+if __name__ == "__main__":
+    unittest.main()

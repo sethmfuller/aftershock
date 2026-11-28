@@ -1,0 +1,54 @@
+<script lang="ts">
+  import type { EventSummary } from '$lib/types';
+  import { envelopePoints, longDate, magColor } from '$lib/format';
+
+  let { events, selected, onpick }: { events: EventSummary[]; selected: string; onpick: (id: string) => void } = $props();
+  const cats = ['All', 'Markets', 'Policy', 'Shocks'];
+  let cat = $state('All');
+  const shown = $derived(events.filter((e) => cat === 'All' || e.cat === cat));
+</script>
+
+<aside class="panel">
+  <div class="label">World events</div>
+  <div class="chips">
+    {#each cats as c}
+      <button class="seg" aria-pressed={c === cat} onclick={() => (cat = c)}>{c}</button>
+    {/each}
+  </div>
+  <div class="list">
+    {#each shown as e (e.id)}
+      <button class="card" class:on={e.id === selected} aria-pressed={e.id === selected} onclick={() => onpick(e.id)}>
+        <span class="meta"><span>{longDate(e.date)}</span><span>{e.cat}</span></span>
+        <span class="row">
+          <span class="title">{e.title}</span>
+          <span class="mag" style:background={magColor(e.level)}>
+            <span class="magl">MAG</span><span class="magv">{e.magnitude == null ? 'n/a' : e.magnitude.toFixed(1)}</span>
+          </span>
+        </span>
+        <svg viewBox="0 0 120 24" preserveAspectRatio="none" aria-hidden="true">
+          <polygon points={envelopePoints(e.world_trace, 120, 24, 4)} fill="#FF6B74" fill-opacity="0.35" stroke="#FF6B74" stroke-width="1" vector-effect="non-scaling-stroke" />
+        </svg>
+        <span class="foot">
+          {e.fell} of {e.countries} fell{#if e.worst}{' · most unusual fall ' + e.worst.code + ' ' + e.worst.z.toFixed(1) + 'x'}{/if}
+        </span>
+      </button>
+    {/each}
+  </div>
+</aside>
+
+<style>
+  .panel { flex: 0 1 270px; min-width: 0; background: var(--panel); border-radius: 4px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chips .seg { padding: 6px 10px; min-height: 32px; }
+  .list { display: flex; flex-direction: column; gap: 8px; }
+  .card { display: block; width: 100%; padding: 12px; border-radius: 4px; box-sizing: border-box; background: var(--page); border: 1px solid transparent; }
+  .card.on { background: #383b42; border-color: var(--accent); }
+  .meta { display: flex; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-top: 6px; }
+  .title { font-family: var(--serif); font-size: 18px; font-weight: 600; line-height: 1.25; }
+  .mag { flex: none; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 42px; padding: 5px 6px; border-radius: 4px; color: #fff; }
+  .magl { font-family: var(--mono); font-size: 9px; opacity: 0.8; }
+  .magv { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; }
+  svg { display: block; width: 100%; height: 24px; margin-top: 8px; }
+  .foot { display: block; margin-top: 4px; font-size: 12px; color: var(--muted); }
+</style>

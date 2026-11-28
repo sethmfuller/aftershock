@@ -1,0 +1,56 @@
+import type { TracePoint, WorldPoint } from './types';
+
+export type Mode = 'z' | 'raw';
+
+const UP = ['#3A3D43', '#24508F', '#2A66DB', '#2F74F0', '#4C8BFF'];
+const DN = ['#3A3D43', '#7F2A33', '#B3303C', '#DE3A49', '#F5455A'];
+
+export const pct1 = (v: number) => (v >= 0 ? '+' : '') + v.toFixed(1) + '%';
+export const pct2 = (v: number) => (v >= 0 ? '+' : '') + v.toFixed(2) + '%';
+export const zText = (v: number) => (v >= 0 ? '+' : '-') + Math.abs(v).toFixed(1) + 'x';
+export const metricText = (v: number | null, mode: Mode, moveForRaw: number | null) =>
+  mode === 'z' ? (v == null ? 'n/a' : zText(v)) : moveForRaw == null ? 'n/a' : pct1(moveForRaw);
+
+const stepZ = (a: number) => (a < 0.3 ? 0 : a < 1 ? 1 : a < 2 ? 2 : a < 3 ? 3 : 4);
+const stepRaw = (a: number) => (a < 0.5 ? 0 : a < 1.5 ? 1 : a < 3 ? 2 : a < 5 ? 3 : 4);
+
+/** Fill colour for a tile or country; `value` is z or % move depending on mode. */
+export function fillFor(value: number | null, mode: Mode): string {
+  if (value == null) return '#2E3136';
+  const s = (mode === 'z' ? stepZ : stepRaw)(Math.abs(value));
+  return (value >= 0 ? UP : DN)[s];
+}
+export const textOn = (value: number | null, mode: Mode) =>
+  value == null || (mode === 'z' ? stepZ : stepRaw)(Math.abs(value)) === 0 ? '#C9CCD3' : '#FFFFFF';
+export const toneFor = (v: number | null) => (v == null || v >= 0 ? 'var(--rose)' : 'var(--fell)');
+
+export function magColor(level: string | null): string {
+  return level === 'Minor' ? '#3A3D43' : level === 'Moderate' ? '#7F2A33' : level === 'Strong' ? '#B3303C'
+    : level === 'Major' ? '#DE3A49' : level === 'Great' ? '#F5455A' : '#3A3D43';
+}
+
+export function longDate(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  return new Date(Date.UTC(y, m - 1, d)).toLocaleDateString('en-US', {
+    month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC'
+  }).toUpperCase();
+}
+
+/** Mirrored envelope of mean |z| per day (real values; the amplitude is the data). */
+export function envelopePoints(trace: WorldPoint[], w: number, h: number, maxZ: number): string {
+  if (trace.length < 2) return '';
+  const x = (i: number) => (i / (trace.length - 1)) * w;
+  const amp = (z: number) => Math.min(1, z / maxZ) * (h / 2 - 2);
+  const top = trace.map((p, i) => `${x(i).toFixed(1)},${(h / 2 - amp(p.z)).toFixed(1)}`);
+  const bottom = trace.map((p, i) => `${x(i).toFixed(1)},${(h / 2 + amp(p.z)).toFixed(1)}`).reverse();
+  return [...top, ...bottom].join(' ');
+}
+
+/** Signed daily z as a line around the centre baseline. */
+export function signedLine(trace: TracePoint[], w: number, h: number, maxZ: number): string {
+  if (trace.length < 2) return '';
+  return trace.map((p, i) => {
+    const y = h / 2 - Math.max(-1, Math.min(1, (p.z ?? 0) / maxZ)) * (h / 2 - 3);
+    return `${((i / (trace.length - 1)) * w).toFixed(1)},${y.toFixed(1)}`;
+  }).join(' ');
+}
