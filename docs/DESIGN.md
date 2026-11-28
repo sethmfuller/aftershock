@@ -30,7 +30,9 @@ Limits: the endpoint is undocumented, has no SLA, and its terms may not permit r
 
 ## 3. Storage
 
-File: `backend/db.py`. SQLite at `data/aftershock.db` (override with the `AFTERSHOCK_DB` environment variable). `connect()` creates tables if missing and uses `sqlite3.Row`.
+Files: `backend/db.py`, `backend/firestore_store.py`. Two stores with the same methods; `db.connect(target)` returns one and the `db` module functions (`upsert_prices`, `closes`, ...) delegate to it. The target is a SQLite file path or `:memory:` (default `data/aftershock.db`), or `firestore://PROJECT_ID` for the cloud database. The `AFTERSHOCK_DB` environment variable (API, export, explanation script) and the `--db` option (other scripts) take either form. Tests and offline work use SQLite; the cloud copy (Firestore, project `aftershock-8ada2`) is what CI reads and writes.
+
+### SQLite tables
 
 | Table | Key | Columns and purpose |
 | --- | --- | --- |
@@ -39,7 +41,18 @@ File: `backend/db.py`. SQLite at `data/aftershock.db` (override with the `AFTERS
 | `explanations` | (event_id, country) | `input_hash, model, status` (`ok` or `rejected`), `label, text, cited_sources` (JSON list), `problems` (JSON list), `created_at`. One row per event and country; regenerating replaces it. |
 | `fetch_log` | none | One row per fetch attempt: symbol, time, provider, rows, status, detail. |
 
-Helpers: `upsert_prices`, `last_date`, `closes` (sorted `(date, adj_close)` with nulls dropped), `log_fetch`, `replace_holdings` (delete-then-insert per ETF), `holdings` (by descending weight), `save_explanation`, `get_explanation`.
+### Firestore collections
+
+| Collection and document | Contents |
+| --- | --- |
+| `prices/{symbol}` | `dates` (sorted YYYY-MM-DD) and `adj_close`, parallel arrays. One document per symbol, about 66 KB for 1,988 days against the 1 MiB limit (decades of headroom). Only `adj_close` is kept; the other price columns are not used anywhere. Not one document per day: 122,000 rows would exceed the free read quota (50,000 a day) on every export. |
+| `holdings/{etf}` | `rows`: the same fields as the SQLite table, plus `etf`. |
+| `explanations/{event}_{country}` | The same fields as the SQLite table; `cited_sources` and `problems` are JSON strings so the API code is identical for both stores. |
+| `fetch_log/{timestamp}_{symbol}` | One document per fetch attempt. |
+
+`firestore.rules` denies every browser and app client; only code with a service account or application-default credentials (which bypass the rules) can read or write. The browser never talks to Firestore.
+
+Helpers (both stores): `upsert_prices`, `last_date`, `closes` (sorted `(date, adj_close)` with nulls dropped), `symbols`, `log_fetch`, `replace_holdings` (replaces all of one ETF), `holdings` (by descending weight), `holdings_etfs`, `save_explanation` (keeps a given `created_at`, used by the migration), `get_explanation`, `all_explanations`.
 
 ## 4. Metrics
 
@@ -130,6 +143,7 @@ File: `backend/api.py`. Details of each endpoint are in [API.md](API.md); this s
 
 - **Computation.** `_compute(event_id)` builds, for each country with price data, the reaction (`vol`, `moves`, `z`) and trace, then the event magnitude and world trace. Cached per event for the process lifetime.
 - **Series cache.** `_series()` loads all 23 ETF series once.
+- **Store.** Reads from SQLite or Firestore per `AFTERSHOCK_DB`. `db.connect` reuses one Firestore client per project (creating one is slow, and `_explanation` connects on every request), so `close()` on a Firestore store does nothing.
 - **Holdings cache.** `_holdings_data()` loads holdings and the company price series for any ETF with holdings, once. `_contributors` returns `status: "ok"` with four per-window lists, or `status: "unavailable"` with a reason.
 - **Explanations.** `_explanation` reads SQLite on each request and returns `ok` or `unavailable` with a reason (missing, rejected, or stale).
 - **Errors.** Unknown event or country gives HTTP 404 with `{"detail": "..."}`.
@@ -147,6 +161,7 @@ Consequence of the caches: restart the API after changing prices or holdings. Ex
 | `scripts/check_events.py` | Print the reaction table per event | Used to sanity-check the numbers against what happened. |
 | `scripts/import_holdings.py` | Load holdings; fetch company prices | See section 6. |
 | `scripts/generate_explanations.py` | Generate and cache explanations | See section 7. |
+| `scripts/migrate_to_firestore.py` | Copy SQLite into Firestore | `firestore://PROJECT_ID`; `--source`, `--dry-run`. Copies prices (adj_close only), holdings and explanations, not the fetch log. Overwrites cloud documents with the local data. |
 | `scripts/export_static.py` | Write the API responses as static JSON | `web/static/data/` by default; removes and rewrites only `events.json` and `events/` there. `--no-holdings` hides contributors and the explanations that used them. Reuses `backend/api.py`, so needs fastapi. |
 | `web/scripts/build_map.mjs` | Precompute map paths | `npm run map`; see section 10. |
 
@@ -208,6 +223,7 @@ From `aftershock-mock.dc.html` and the brief. Flat design on a gray base: page `
 | --- | --- |
 | `tests/test_backend.py` | Window moves (base is the close before the event), unusualness, `sqrt` window scaling, insufficient history giving `None`, magnitude and labels; idempotent upserts; incremental fetch and failure handling with a fake provider; Yahoo parsing (null closes, timezone offset, error payload). `daily_trace` and `world_trace` have no direct unit tests; they are exercised only through the API test. |
 | `tests/test_api.py` | Endpoints against a synthetic database: list ordering, event shape, sources present and checked, contributors `ok` and `unavailable`, 404s. Static export: files equal the API responses; `--no-holdings` gives `hidden` contributors and hides an explanation written from contributor evidence. |
+| `tests/test_firestore_store.py` | The Firestore store against an in-memory fake client: price merge, sort and overwrite, one document per symbol with only two arrays, holdings replace and order, explanation round trip, fetch log, and the migration copying everything. The real Firestore is not exercised by tests. |
 | `tests/test_holdings.py` | iShares CSV and `.xls` parsing, symbol mapping, bad file, contribution ranking, skipping holdings with no prices. |
 | `tests/test_explain.py` | Evidence contents, accepted and rejected answers (invented number, small invented measurement, wrong direction, nearest direction word, number after a month or capitalised word, cause without source, bad index, refusal, cut-off answer, bad JSON), request shape (model, schema, effort, max_tokens), hash changes. |
 
@@ -218,10 +234,11 @@ All tests run offline with no API key. Front end: `npm run check` and `npm run b
 | Piece | Limitation |
 | --- | --- |
 | Symbols | ETFs trade in US hours; Asian and European reactions can be a day late or early. |
-| Provider | Unofficial endpoint; licensing unresolved. |
+| Provider | Unofficial endpoint; the owner accepted the licensing risk on 2026-11-28. It may block GitHub-hosted runners, which would fail the scheduled fetch. |
 | Metrics | `sqrt(k)` scaling assumes independent daily moves; volatility uses a trailing year before the event, so a calm prior year inflates `z`. |
 | Events | Eight events, verified by the owner on 2026-11-28. e7 and e8 are recent, so their later windows have no data yet (the UI shows n/a and disables those window buttons). |
 | Sources | All checked by the owner; mostly secondary sources, few primary ones. |
+| Cloud store | Firestore keeps only `adj_close`; holdings are in the private database but never exported publicly. |
 | Holdings | Four funds (EWJ, EWY, EWT, SPY); top 10 holdings priced; weights are current, not as of the event; local-currency moves; personal, non-commercial licence. |
 | Explanations | Not yet generated; titles only (articles not read); the checks cannot catch a plausible wrong claim; no refusal fallback; event day only. |
 | API | Single-process caches; CORS fixed to localhost; no auth or rate limiting. |

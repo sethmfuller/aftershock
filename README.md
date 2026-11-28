@@ -15,7 +15,7 @@ Each country is represented by a US-listed country ETF (for example EWJ for Japa
 
 The AI notes are generated ahead of time from the measured numbers and the event's source headlines only. Code checks reject any note with a number that is not in the evidence, a move described in the wrong direction, or a claimed cause with no cited source. Every note is labelled "likely cause", "possible cause" or "no clear cause".
 
-The app is a Python (FastAPI) backend over a SQLite database, with a SvelteKit front end. It runs locally for now; a public site is planned.
+The app is a Python (FastAPI) backend over a SQLite database locally and Firestore in the cloud, with a SvelteKit front end. The public site is a static export on Firebase Hosting; a GitHub Actions workflow to deploy it is written and waiting on setup.
 
 ## More
 

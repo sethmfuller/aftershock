@@ -1,0 +1,6 @@
+# Python packages for the API, the export and the Firestore store (see docs/RUNNING.md).
+# Generating explanations also needs: anthropic
+fastapi
+uvicorn
+httpx
+google-cloud-firestore

@@ -29,7 +29,7 @@ flowchart LR
     G[generate_explanations.py]
   end
 
-  DB[(SQLite<br/>data/aftershock.db)]
+  DB[(Store<br/>SQLite file or Firestore)]
 
   subgraph Backend - FastAPI :8000
     API[api.py<br/>caching + routes]
@@ -63,8 +63,8 @@ Two principles shape everything:
 
 | Component | Where | Role |
 | --- | --- | --- |
-| Price ingest | `scripts/fetch_history.py`, `backend/providers.py` | Downloads daily OHLC and adjusted close for the 23 country ETFs into SQLite. Re-runnable; fetches only what is new. |
-| Store | `backend/db.py`, `data/aftershock.db` | SQLite: prices, holdings, cached explanations, fetch log. |
+| Price ingest | `scripts/fetch_history.py`, `backend/providers.py` | Downloads daily OHLC and adjusted close for the 23 country ETFs into the store (the Firestore copy keeps only the adjusted close). Re-runnable; fetches only what is new. |
+| Store | `backend/db.py`, `backend/firestore_store.py`, `data/aftershock.db` | Prices, holdings, cached explanations, fetch log. SQLite locally (tests, offline work); Firestore as the cloud copy that CI uses. |
 | Metrics | `backend/metrics.py` | Pure functions: window moves, normal volatility, unusualness, event magnitude, daily traces. No I/O. |
 | Curated content | `backend/events.py` | The eight events, their notes and their linked sources. Code, not database, so it is reviewed in version control. |
 | Holdings and attribution | `backend/holdings.py`, `scripts/import_holdings.py` | Parses fund holdings files; computes contribution = weight x company move. |
@@ -84,7 +84,7 @@ Two principles shape everything:
 **Serve (online, per request)**
 
 1. On first use of an event, `api._compute` loads the price series (cached in memory for the process lifetime), computes each country's volatility, moves, unusualness and traces, the event magnitude and the world trace, and caches the result.
-2. `GET /api/events` and `GET /api/events/{id}` return those cached results. `GET /api/events/{id}/countries/{code}` adds contributors (from cached holdings data) and the explanation (read from SQLite on each request and compared against a hash of the current evidence).
+2. `GET /api/events` and `GET /api/events/{id}` return those cached results. `GET /api/events/{id}/countries/{code}` adds contributors (from cached holdings data) and the explanation (read from the store on each request and compared against a hash of the current evidence).
 
 **Render (browser)**
 
@@ -104,10 +104,12 @@ The web app is built as a static site (`adapter-static`, SPA fallback), so in pr
 
 Public site (no server): `scripts/export_static.py` writes the API's responses to `web/static/data/*.json`, `npm run build:public` builds the front end in static mode to read those files, and `firebase.json` serves `web/build` on Firebase Hosting (SPA rewrite to `index.html`). `.firebaserc` names the Firebase project (`aftershock-8ada2`). Nothing is deployed by the scripts; the owner runs `firebase deploy`. Data changes reach the site only by re-exporting, rebuilding and redeploying.
 
+Automated deploy: `.github/workflows/deploy.yml` runs on every push to `main` (except docs), on weekdays at 22:30 UTC, and on demand. It runs the tests and type check, authenticates to Google Cloud with the `GCP_SERVICE_ACCOUNT` secret, fetches new prices into Firestore (scheduled and on-demand runs only), exports from Firestore with `--no-holdings`, fails if any exported file contains `by_window`, builds, and deploys Hosting and the Firestore rules. The data therefore lives in Firestore and the code in git; the owner's computer is needed only to import holdings, run the migration, and review.
+
 The API uses in-process `lru_cache` for computed events, price series and holdings. That is correct for a single process and a read-mostly database, with these consequences:
 
 - After importing holdings or changing prices, **restart the API**.
-- Explanations are the exception: they are read from SQLite per request, so newly generated ones appear without a restart.
+- Explanations are the exception: they are read from the store per request, so newly generated ones appear without a restart.
 
 ## 6. Key decisions and why
 
@@ -115,7 +117,8 @@ The API uses in-process `lru_cache` for computed events, price series and holdin
 | --- | --- |
 | US-listed ETFs represent countries | Free daily history that works for all 23 countries from one provider. Trade-off: US trading hours blur Asian and European timing (see section 8). |
 | Separate FastAPI service, SvelteKit front end | Matches the brief; keeps data, computation and secrets server-side; the front end can later add a WebSocket without redesign. |
-| SQLite | One writer (the scripts), read-mostly API, no ops burden. Replaceable behind `db.py`. |
+| SQLite locally, Firestore in the cloud | SQLite: one writer, no setup, fast tests. Firestore: free on the Spark plan with no payment method, reachable from GitHub Actions, so deploys do not depend on the owner's computer. Both sit behind `db.py`. |
+| Public site is static JSON | No server to host or pay for; data changes reach the site by re-exporting and redeploying (a GitHub Actions workflow). |
 | Metrics as pure functions | Easy to unit test with synthetic series; no network in tests. |
 | Offline generation of explanations | Predictable cost, reviewable output, no model calls in the request path. |
 | Curated events and sources in code | Small list, needs human verification, benefits from review and history. |
@@ -127,7 +130,8 @@ The API uses in-process `lru_cache` for computed events, price series and holdin
 - The API is read-only (GET only) and unauthenticated. CORS allows only `http://localhost:5173`; change it before deploying.
 - `ANTHROPIC_API_KEY` is read from the environment by the generation script only. The server never reads it and no key belongs in the repository.
 - No user input reaches SQL except path parameters, which are used only to look up fixed lists or as bound query parameters.
-- Third-party data is stored locally; nothing from users is stored.
+- Third-party data is stored in the owner's private Firestore database and a local file; nothing from users is stored. `firestore.rules` denies all client access.
+- CI uses one service account stored in the GitHub secret `GCP_SERVICE_ACCOUNT` (roles: Firebase Hosting Admin, Cloud Datastore User, plus what `firebase deploy` needs for rules). The key is never in the repository or in chat; it expires 2028-11-27, so rotate it before then. Anyone who can push to `main` or edit workflows can use it, so protect the branch.
 
 ## 8. Known constraints
 
@@ -141,7 +145,7 @@ The API uses in-process `lru_cache` for computed events, price series and holdin
 
 | Layer | How |
 | --- | --- |
-| Backend logic | `python -m unittest discover -s tests` (36 offline tests: metrics, provider parsing, API and static export with a synthetic database, holdings parsing, explanation checks with a fake model client). |
+| Backend logic | `python -m unittest discover -s tests` (41 offline tests: metrics, provider parsing, API and static export with a synthetic database, the Firestore store with a fake client, holdings parsing, explanation checks with a fake model client). |
 | Front end | `cd web && npm run check` (svelte-check, TypeScript strict) and `npm run build`. |
 | Data sanity | `scripts/check_events.py` prints each event's reaction table for comparison with what actually happened. |
 

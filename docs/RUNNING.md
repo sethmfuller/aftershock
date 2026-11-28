@@ -4,10 +4,10 @@ Setup and commands for running Aftershock locally. Run everything from the proje
 
 ## Setup (once)
 
-    python3 -m venv .venv && .venv/bin/pip install fastapi uvicorn httpx
+    python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
     cd web && npm install
 
-The price and holdings scripts use only the Python standard library. The API needs the packages above. Generating explanations also needs the `anthropic` package (`.venv/bin/pip install anthropic`).
+The price and holdings scripts use only the Python standard library with the SQLite store; the API, the export and the Firestore store need the packages above. Generating explanations also needs the `anthropic` package (`.venv/bin/pip install anthropic`).
 
 ## Price history
 
@@ -33,7 +33,34 @@ Other web commands (run in `web/`):
 
 Deep links for testing: `/?event=e1&sel=JP&zoom=1&view=tiles&win=1&mode=raw`.
 
-## Public static site (Firebase Hosting)
+## Cloud data (Firestore)
+
+The cloud copy of the data is Firestore in project `aftershock-8ada2`. Every script that takes `--db`, and the API and export through `AFTERSHOCK_DB`, accepts `firestore://aftershock-8ada2` in place of a file path.
+
+One-time setup (you):
+
+1. In the Firebase console open the project, Build, Firestore Database, Create database (location `nam5`, production mode; the location cannot be changed later). This also enables the API.
+2. Install the Google Cloud CLI and sign in for local scripts: `brew install --cask google-cloud-sdk`, then `gcloud auth application-default login` and `gcloud auth application-default set-quota-project aftershock-8ada2`. This stores credentials outside the repository.
+3. Copy the local data up: `.venv/bin/python scripts/migrate_to_firestore.py firestore://aftershock-8ada2 --dry-run`, then again without `--dry-run`.
+
+Then, for example:
+
+    AFTERSHOCK_DB=firestore://aftershock-8ada2 .venv/bin/python scripts/export_static.py --no-holdings
+    .venv/bin/python scripts/fetch_history.py --db firestore://aftershock-8ada2
+
+An export from Firestore takes about a minute. Free quota (Spark): 50,000 reads and 20,000 writes a day. A daily fetch uses about 63 reads and 126 writes; an export about 70 reads.
+
+## Automated deploy (GitHub Actions)
+
+`.github/workflows/deploy.yml` fetches prices, exports, builds and deploys without your computer (see ARCHITECTURE.md section 5). Setup (you), after the Firestore steps above:
+
+1. Done once for this project (service account `aftershock-ci`); to redo it, create a service account for CI with the roles Firebase Hosting Admin, Cloud Datastore User, Firebase Rules Admin and Service Usage Consumer, and create a JSON key for it (Google Cloud console, IAM, Service Accounts). Keep the key file out of the repository.
+2. Store it as a repository secret named `GCP_SERVICE_ACCOUNT`: `gh secret set GCP_SERVICE_ACCOUNT < path/to/key.json`, then delete the key file.
+3. Run it once by hand: GitHub, Actions, "Refresh data and deploy", Run workflow (tick "Fetch new prices" to test Yahoo from GitHub's servers).
+
+If Yahoo blocks the runner, the fetch step fails and nothing deploys; the site keeps its last version.
+
+## Public static site (Firebase Hosting, from your computer)
 
 No server is needed online. Export the data, build in static mode, then deploy:
 

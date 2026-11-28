@@ -20,8 +20,9 @@ Clarified decisions:
 - FastAPI server (3 read-only endpoints) and SvelteKit app (list, map, tiles, country panel).
 - Holdings and contributions for Japan, Korea, Taiwan and the United States only.
 - AI explanation pipeline with code checks. Built and tested with a fake client. Nothing generated yet.
-- 36 offline tests; svelte-check clean.
-- Static export, static-mode front end build and Firebase config (not deployed).
+- 41 offline tests; svelte-check clean.
+- Static export, static-mode front end build and Firebase config (previewed, not live).
+- Firestore store, migration script and GitHub Actions workflow (Firestore store verified against the real database; the workflow has not run yet).
 
 ## Stages
 
@@ -42,6 +43,22 @@ Work (you):
 2. Say when to go live. I deploy only on your explicit instruction (`firebase deploy --only hosting`).
 
 Blockers: none. You accepted the price-data licensing risk (Yahoo's endpoint is unofficial) on 2026-11-28. The live deploy is the remaining step.
+
+### Stage 1b: data in the cloud and automated deploy (written 2026-11-28; waiting on you)
+
+Goal: the data lives in Firestore and GitHub Actions rebuilds and deploys the site, so nothing depends on your computer. Decided by you: Firestore (free on the Spark plan, no payment method).
+
+Done: Firestore database created (location `nam5`, your choice), local credentials set up, data migrated (63 symbols, 122,686 price rows, 4 funds, 832 holdings), and the export from Firestore matches the export from SQLite file for file. Export from Firestore takes about 70 seconds (one network read per explanation lookup).
+
+Done (me): `backend/firestore_store.py` and a store switch in `backend/db.py` (any `--db` or `AFTERSHOCK_DB` takes `firestore://aftershock-8ada2`); `scripts/migrate_to_firestore.py`; `firestore.rules` (deny all clients); `requirements.txt`; `.github/workflows/deploy.yml` (tests, fetch on schedule, export with no holdings, a check that no holdings leak, build, deploy); docs. Tested offline with a fake client and against the real Firestore.
+
+Work (you), in order; commands are in [RUNNING.md](RUNNING.md):
+
+1. Done: Firestore database, `gcloud auth application-default login`, migration, comparison.
+2. Done 2026-11-28: service account `aftershock-ci@aftershock-8ada2.iam.gserviceaccount.com` (roles Firebase Hosting Admin, Cloud Datastore User, Firebase Rules Admin, Service Usage Consumer) and its key stored as the repository secret `GCP_SERVICE_ACCOUNT` (piped in, never written to a file). The key expires 2028-11-27; rotate it before then.
+3. Commit and push the workflow, then run it once by hand with "Fetch new prices" ticked.
+
+Open items and limits: Yahoo may block GitHub's servers (the scheduled fetch would fail loudly and nothing would deploy); the events still live in `backend/events.py` and move to Firestore in stage 3; the iShares holdings go into the private database (personal-use files, never exported publicly); pull-request preview deploys are not set up.
 
 ### Stage 2: verify content before launch (you, with my help)
 
@@ -119,7 +136,7 @@ Not tied to a stage; pick up when convenient.
 
 ## Order at a glance
 
-1. Stage 1 (static export and Firebase config built; you create the project and deploy), in parallel with stage 2 (verification).
+1. Stage 1 and 1b (static export, Firebase config, Firestore and the workflow are written; Firestore setup, the CI secret and the first deploy remain), with stage 2 (verification, done).
 2. Stage 3 (AI-curated events), so the site keeps growing after launch.
 3. Stage 4 (small model), after you read the first real explanations.
 4. Stage 5 when licensing is settled.

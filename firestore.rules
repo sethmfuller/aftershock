@@ -1,0 +1,10 @@
+rules_version = '2';
+// Deny every browser and app client. The data is read and written only by our own code using a
+// service account or application-default credentials, which are not subject to these rules.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
