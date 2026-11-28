@@ -156,3 +156,4 @@ Not tied to a stage; pick up when convenient.
 5. Stage 6 later.
 
 - Mobile layout done (2026-11-28): tabbed panes, bottom bar, phone-first Reaction pane (docs/DESIGN.md). Checked in a 390px-wide frame in Brave only; not yet on a real phone or Safari. Pinch-zoom on the map is not built (the map scrolls sideways instead).
+- Polish pass done (2026-11-28): URL kept in sync with the view, favicon and share tags (no preview image yet), map hover label, country dropdown, loading skeleton and retry. Also fixed a regression where the centre panel would not scroll on desktop.

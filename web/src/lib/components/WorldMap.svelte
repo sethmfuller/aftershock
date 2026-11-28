@@ -1,7 +1,7 @@
 <script lang="ts">
   import geo from '$lib/geo.json';
   import type { CountryReaction } from '$lib/types';
-  import { fillFor, type Mode } from '$lib/format';
+  import { fillFor, metricText, toneFor, type Mode } from '$lib/format';
   import { SMALL_COUNTRIES } from '$lib/layout';
 
   let { countries, win, mode, selected, zoomed, onpick, onzoomout }: {
@@ -29,6 +29,9 @@
   $effect(() => {
     if (zoomed && scroller) scroller.scrollTo({ left: (scroller.scrollWidth - scroller.clientWidth) / 2, behavior: 'smooth' });
   });
+  // Name and value of the country under the pointer or keyboard focus.
+  let hover = $state('');
+  const hovered = $derived(byCode.get(hover));
   const selName = $derived(byCode.get(selected)?.name ?? '');
 </script>
 
@@ -50,6 +53,10 @@
           role="button"
           tabindex="0"
           aria-label={c.name}
+          onpointerenter={() => (hover = code)}
+          onpointerleave={() => (hover = '')}
+          onfocus={() => (hover = code)}
+          onblur={() => (hover = '')}
           onclick={() => onpick(code, true)}
           onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && onpick(code, true)}
         />
@@ -69,6 +76,9 @@
   {/if}
   </div>
   </div>
+  {#if hovered}
+    <div class="hover" aria-hidden="true">{hovered.name} <b style:color={toneFor(hovered.moves[win])}>{metricText(hovered.z[win], mode, hovered.moves[win])}</b></div>
+  {/if}
   {#if zoomed}
     <div class="tag">{selName} <span>company markers need a data source (not built yet)</span></div>
     <button class="out" onclick={onzoomout}>World view</button>
@@ -86,6 +96,8 @@
   path[role='button']:focus-visible { stroke: #fff; stroke-width: 2; }
   .dot { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; padding: 0; border-radius: 50%; background: transparent; border: 1.5px solid #f2f3f5; }
   .dot.on { background: #f2f3f5; }
+  .hover { position: absolute; left: 10px; bottom: 10px; z-index: 2; pointer-events: none; padding: 6px 10px; border-radius: 4px; background: #14161a; border: 1px solid var(--outline); font-size: 12px; font-weight: 600; }
+  .hover b { font-family: var(--mono); font-weight: 500; margin-left: 6px; }
   .tag { position: absolute; top: 10px; left: 10px; display: flex; align-items: center; gap: 8px; background: var(--page); border-radius: 4px; padding: 6px 10px; font-size: 12px; font-weight: 700; }
   .tag span { font-family: var(--mono); font-weight: 500; font-size: 11px; color: var(--muted); }
   .out { position: absolute; top: 10px; right: 10px; padding: 6px 12px; border-radius: 4px; background: var(--text); color: var(--page); font-family: var(--mono); font-size: 12px; min-height: 32px; }

@@ -1,5 +1,6 @@
 <script lang="ts">
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
+  import { replaceState } from '$app/navigation';
   import { getCountry, getEvent, listEvents } from '$lib/api';
   import type { CountryDetail, EventDetail, EventSummary } from '$lib/types';
   import type { Mode } from '$lib/format';
@@ -56,11 +57,11 @@
     }
   }
 
-  onMount(async () => {
-    prefs.load();
+  async function init() {
+    error = '';
     try {
       events = await listEvents();
-      // Optional deep links, e.g. ?event=e1&sel=JP&zoom=1&view=tiles&win=1&mode=raw
+      // Optional deep links, e.g. ?event=e1&sel=JP&zoom=1&view=tiles&win=1&mode=raw&tab=country
       const q = new URLSearchParams(location.search);
       const known = events.find((e) => e.id === q.get('event'));
       if (q.get('sel')) selected = q.get('sel')!.toUpperCase();
@@ -71,8 +72,27 @@
       win = Math.min(3, Math.max(0, Number(q.get('win') ?? 0) || 0));
       if (events.length) await load((known ?? events[0]).id);
     } catch (e) {
-      error = `Could not reach the API. Start it with: .venv/bin/uvicorn backend.api:app --port 8000 (${e})`;
+      error = `Could not load the data (${e}).`;
     }
+  }
+
+  onMount(() => {
+    prefs.load();
+    init();
+  });
+
+  // Keep the address in step with what is on screen, so a link can be shared and a reload keeps the view.
+  $effect(() => {
+    if (!detail) return;
+    const q = new URLSearchParams({ event: eventId, sel: selected });
+    if (win) q.set('win', String(win));
+    if (view === 'tiles') q.set('view', 'tiles');
+    if (mode === 'raw') q.set('mode', 'raw');
+    if (zoomed && view === 'map') q.set('zoom', '1');
+    if (tab !== 'map') q.set('tab', tab);
+    const url = '?' + q.toString();
+    // untrack: the router reads its own state inside replaceState, which must not re-run this effect.
+    untrack(() => { try { replaceState(url, {}); } catch { /* router not ready yet */ } });
   });
 
   // Fetch the per-country extras (contributors) whenever the event or country changes.
@@ -112,9 +132,11 @@
   </header>
 
   {#if error}
-    <div class="empty">{error}</div>
+    <div class="empty" role="alert">{error} <button class="seg retry" onclick={init}>Try again</button></div>
   {:else if !detail || !country}
-    <div class="label">Loading…</div>
+    <div class="skeleton" aria-busy="true" aria-label="Loading">
+      <div class="sk a"></div><div class="sk b"></div><div class="sk c"></div>
+    </div>
   {:else}
     <div class="cols">
       <div class="pane" class:active={tab === 'events'}>
@@ -129,7 +151,7 @@
       />
       </div>
       <div class="pane" class:active={tab === 'country'}>
-      <CountryPanel event={detail} {country} detail={countryDetail} failed={countryError} {win} {mode} />
+      <CountryPanel event={detail} {country} onpick={(c) => (selected = c)} detail={countryDetail} failed={countryError} {win} {mode} />
       </div>
     </div>
 
@@ -173,6 +195,13 @@
   }
   .sub { margin-top: 4px; }
   .right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .retry { margin-left: 8px; }
+  .skeleton { display: grid; gap: 12px; grid-template-columns: 1fr; }
+  .sk { background: var(--panel); border-radius: 4px; animation: pulse 1.4s ease-in-out infinite; }
+  .sk.a { height: 120px; } .sk.b { height: 260px; } .sk.c { height: 160px; }
+  @keyframes pulse { 50% { opacity: 0.5; } }
+  @media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
+  @media (min-width: 1000px) { .skeleton { grid-template-columns: 270px 1fr 310px; flex: 1; } .sk.a, .sk.b, .sk.c { height: auto; min-height: 400px; } }
   .pane { display: none; width: 100%; min-width: 0; }
   .pane.active { display: block; }
   .picked, .tabs { display: none; }
@@ -199,7 +228,7 @@
     .tabs button { min-height: 56px; text-align: center; background: transparent; color: var(--muted); font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; border-top: 2px solid transparent; }
     .tabs button[aria-current='page'] { color: var(--text); border-top-color: var(--accent); }
   }
-  @media (min-width: 1000px) { .pane { display: contents; } }
+  @media (min-width: 1000px) { .pane, .pane.active { display: contents; } }
   .help { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; min-height: 0; padding: 0; text-align: center; line-height: 1; font-weight: 800; font-size: 14px; }
   .tag { padding: 6px 12px; border: 1px solid var(--outline); border-radius: 4px; font-family: var(--mono); font-size: 11px; color: var(--soft); }
   .cols { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; }

@@ -4,8 +4,8 @@
   import Tip from './Tip.svelte';
   import { metricText, pct1, pct2, signedLine, toneFor, type Mode } from '$lib/format';
 
-  let { event, country, detail, failed = '', win, mode }: {
-    event: EventDetail; country: CountryReaction; detail: CountryDetail | null; failed?: string; win: number; mode: Mode;
+  let { event, country, detail, failed = '', win, mode, onpick }: {
+    onpick: (code: string) => void; event: EventDetail; country: CountryReaction; detail: CountryDetail | null; failed?: string; win: number; mode: Mode;
   } = $props();
   // Shown while the per-country request is pending, or why it failed.
   const pending = $derived(failed || 'Loading…');
@@ -23,6 +23,14 @@
 </script>
 
 <aside class="panel">
+  <label class="pick">
+    <span class="label">Jump to country</span>
+    <select value={country.code} onchange={(e) => onpick(e.currentTarget.value)}>
+      {#each [...event.countries].sort((a, b) => a.name.localeCompare(b.name)) as c (c.code)}
+        <option value={c.code}>{c.name}</option>
+      {/each}
+    </select>
+  </label>
   <div class="top">
     <div>
       <h2>{country.name}</h2>
@@ -119,6 +127,9 @@
     .panel { overflow-y: auto; min-height: 0; }
     .panel > :global(*) { flex-shrink: 0; }
   }
+  .pick { display: flex; flex-direction: column; gap: 4px; }
+  select { font: inherit; font-size: 14px; color: var(--text); background: var(--page); border: 1px solid var(--outline); border-radius: 4px; padding: 9px 10px; min-height: 40px; }
+  select:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
   .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
   h2 { margin: 0 0 4px; font-weight: 800; font-size: 28px; letter-spacing: -0.03em; line-height: 1.1; }
   .move { font-family: var(--mono); font-weight: 500; font-size: 22px; }
