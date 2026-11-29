@@ -135,8 +135,8 @@
   }
   .head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
   .badge { padding: 3px 9px; border-radius: 999px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; color: #fff; }
-  h2 { margin: 4px 0 0; font-family: var(--serif); font-weight: 600; font-size: 36px; line-height: 1.08; letter-spacing: -0.01em; }
-  .note { margin: 8px 0 0; font-size: 15px; line-height: 1.55; color: #d5d8de; max-width: 640px; }
+  h2 { text-wrap: balance; margin: 4px 0 0; font-family: var(--serif); font-weight: 600; font-size: 36px; line-height: 1.08; letter-spacing: -0.01em; }
+  .note { margin: 8px 0 0; font-size: 15px; line-height: 1.55; color: #d5d8de; max-width: 640px; text-wrap: pretty; }
   .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
   .kpi { background: var(--page); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; transition: border-color 0.18s ease, transform 0.18s ease; }
   .kpi:hover { border-color: var(--outline); transform: translateY(-1px); }
@@ -149,7 +149,7 @@
   .tracehead { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; text-transform: none; }
   .tracehead span:first-child { text-transform: uppercase; }
   .plot { position: relative; height: 102px; }
-  .plot svg { position: absolute; left: 0; top: 0; width: 100%; height: 72px; }
+  .plot svg { filter: drop-shadow(0 0 5px rgba(59, 130, 246, 0.35)); position: absolute; left: 0; top: 0; width: 100%; height: 72px; }
   .mark { position: absolute; top: 0; height: 72px; width: 0; border-left: 1px dashed var(--outline); }
   .mark.on { border-color: var(--accent); }
   .marklabel { position: absolute; top: 74px; white-space: nowrap; font-family: var(--mono); font-size: 10px; color: var(--muted); }

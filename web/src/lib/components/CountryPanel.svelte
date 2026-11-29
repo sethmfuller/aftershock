@@ -162,7 +162,7 @@
   .zbig { margin-top: 6px; font-weight: 800; font-size: 30px; letter-spacing: -0.03em; }
   .zbig small { font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
   .gauge { position: relative; height: 8px; margin-top: 10px; background: linear-gradient(90deg, rgba(111, 168, 255, 0.18), var(--tile) 25%, var(--tile) 50%, rgba(255, 107, 116, 0.28)); border-radius: 4px; }
-  .needle { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -1px; border-radius: 1px; transition: left 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.3s ease; }
+  .needle { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -1px; border-radius: 1px; box-shadow: 0 0 8px currentColor; transition: left 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.3s ease; }
   .ticks { display: flex; justify-content: space-between; margin-top: 4px; font-family: var(--mono); font-size: 10px; color: var(--muted); }
   .small { margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
   .bar .small { margin: 0; font-size: 11px; }
@@ -172,7 +172,7 @@
   .bars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
   .bar { display: flex; flex-direction: column; gap: 2px; }
   .sec { border-top: 1px solid var(--line); padding-top: 12px; }
-  .chip { padding: 2px 8px; border-radius: 4px; border: 1px solid var(--outline); font-family: var(--mono); font-size: 11px; color: var(--soft); }
+  .chip { padding: 2px 9px; border-radius: 999px; border: 1px solid var(--outline); font-family: var(--mono); font-size: 11px; color: var(--soft); }
   .player { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; font-size: 14px; border-bottom: 1px solid rgba(255, 255, 255, 0.04); }
   .player:last-child { border-bottom: 0; }
   .pts { white-space: nowrap; flex: none; }
@@ -187,7 +187,7 @@
     .player { padding: 9px 0; }
     .src { padding: 12px; }
   }
-  .why { margin: 0; font-size: 15px; line-height: 1.6; }
+  .why { text-wrap: pretty; margin: 0; font-size: 15px; line-height: 1.6; }
   .small a { color: var(--rose); }
   .sec .rowb { margin-bottom: 8px; }
   /* Collapsible sections: closed until opened; the chevron turns when open. */
