@@ -4,7 +4,9 @@ Layout (all collections are private; firestore.rules denies every client, and on
 service account or application-default credentials can read or write):
 
     prices/{symbol}                  {dates: [YYYY-MM-DD ...], adj_close: [float ...]}  one document per symbol
-    holdings/{etf}                   {rows: [{etf, ticker, name, weight, exchange, yahoo_symbol, as_of, source}]}
+    holding_reports/{etf}_{as_of}    {etf, as_of, rows: [{etf, ticker, name, weight, exchange, yahoo_symbol, as_of, source}]}
+                                     one document per fund and report date (as_of is "" when unknown)
+    holdings/{etf}                   the older layout, one latest report per fund; no longer read or written
     explanations/{event}_{country}   the columns of the SQLite explanations table
     fetch_log/{timestamp}_{symbol}   one document per fetch attempt
 
@@ -64,20 +66,53 @@ class FirestoreStore:
         self._ref("fetch_log", "%s_%s" % (ts, symbol)).set(
             {"symbol": symbol, "fetched_at": ts, "provider": provider, "rows": rows, "status": status, "detail": detail})
 
-    # holdings
-    def replace_holdings(self, etf, rows):
-        keep = ("ticker", "name", "weight", "exchange", "yahoo_symbol", "as_of", "source")
-        out = [{"etf": etf, **{k: r.get(k) for k in keep}} for r in rows]
-        self._ref("holdings", etf).set({"rows": out})
+    # holdings: one document per fund and report date, in "holding_reports"
+    _KEEP = ("ticker", "name", "weight", "exchange", "yahoo_symbol", "as_of", "source")
+
+    def _report_ref(self, etf, as_of):
+        return self._ref("holding_reports", "%s_%s" % (etf, as_of or ""))
+
+    def _reports(self, etf):
+        from google.cloud.firestore_v1.base_query import FieldFilter
+        q = self.client.collection("holding_reports").where(filter=FieldFilter("etf", "==", etf))
+        return [d.to_dict() for d in q.stream()]
+
+    def save_holdings(self, etf, as_of, rows):
+        """Replace one report (the fund's holdings as of one date); other dates are kept."""
+        out = [{"etf": etf, **{k: r.get(k) for k in self._KEEP}, "as_of": as_of or None} for r in rows]
+        self._report_ref(etf, as_of).set({"etf": etf, "as_of": as_of or "", "rows": out})
         return len(out)
 
-    def holdings(self, etf, limit=None):
-        data = self._get("holdings", etf)
-        rows = sorted(data["rows"], key=lambda r: -r["weight"]) if data else []
+    def replace_holdings(self, etf, rows):
+        """Replace every stored report of one fund with `rows` (each row carries its own as_of)."""
+        for d in self._reports(etf):
+            self._report_ref(etf, d["as_of"]).delete()
+        by_date = {}
+        for r in rows:
+            by_date.setdefault(r.get("as_of") or "", []).append(r)
+        for as_of, group in by_date.items():
+            self.save_holdings(etf, as_of, group)
+        return len(rows)
+
+    def holdings_reports(self, etf):
+        """{as_of: rows, largest weight first} for every stored report of the fund, in one query."""
+        return {d["as_of"]: sorted(d["rows"], key=lambda r: -r["weight"]) for d in self._reports(etf)}
+
+    def holdings_dates(self, etf):
+        return sorted(self.holdings_reports(etf))
+
+    def holdings(self, etf, limit=None, as_of=None):
+        """Rows of one report, largest weight first. as_of=None means the fund's latest report."""
+        if as_of is None:
+            reports = self.holdings_reports(etf)
+            rows = reports[max(reports)] if reports else []
+        else:
+            data = self._get("holding_reports", "%s_%s" % (etf, as_of or ""))
+            rows = sorted(data["rows"], key=lambda r: -r["weight"]) if data else []
         return rows[: int(limit)] if limit else rows
 
     def holdings_etfs(self):
-        return sorted(d.id for d in self.client.collection("holdings").stream())
+        return sorted({d.to_dict()["etf"] for d in self.client.collection("holding_reports").stream()})
 
     # explanations
     def save_explanation(self, event_id, country, r):

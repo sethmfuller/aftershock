@@ -9,7 +9,21 @@ from pathlib import Path
 
 DEFAULT_DB = Path(__file__).resolve().parent.parent / "data" / "aftershock.db"
 
-SCHEMA = """
+HOLDINGS_TABLE = """
+CREATE TABLE IF NOT EXISTS holdings (
+    etf           TEXT NOT NULL,
+    ticker        TEXT NOT NULL,      -- as published by the fund
+    name          TEXT NOT NULL,
+    weight        REAL NOT NULL,      -- percent of the fund
+    exchange      TEXT,
+    yahoo_symbol  TEXT,               -- symbol used to fetch the company's own prices
+    as_of         TEXT NOT NULL DEFAULT '',  -- report date of the weights ('' if unknown); one set of rows per fund and date
+    source        TEXT NOT NULL,      -- where the file came from
+    PRIMARY KEY (etf, as_of, ticker)
+);
+"""
+
+SCHEMA = HOLDINGS_TABLE + """
 CREATE TABLE IF NOT EXISTS prices (
     symbol    TEXT NOT NULL,
     date      TEXT NOT NULL,          -- YYYY-MM-DD, exchange-local trading day
@@ -20,17 +34,6 @@ CREATE TABLE IF NOT EXISTS prices (
     adj_close REAL,                   -- split/dividend adjusted; use this for returns
     volume    INTEGER,
     PRIMARY KEY (symbol, date)
-);
-CREATE TABLE IF NOT EXISTS holdings (
-    etf           TEXT NOT NULL,
-    ticker        TEXT NOT NULL,      -- as published by the fund
-    name          TEXT NOT NULL,
-    weight        REAL NOT NULL,      -- percent of the fund
-    exchange      TEXT,
-    yahoo_symbol  TEXT,               -- symbol used to fetch the company's own prices
-    as_of         TEXT,               -- date the weights were published, if known
-    source        TEXT NOT NULL,      -- where the file came from
-    PRIMARY KEY (etf, ticker)
 );
 CREATE TABLE IF NOT EXISTS explanations (
     event_id      TEXT NOT NULL,
@@ -93,6 +96,18 @@ class SqliteStore:
         self.conn = sqlite3.connect(str(path))
         self.conn.row_factory = sqlite3.Row
         self.conn.executescript(SCHEMA)
+        self._upgrade_holdings()
+
+    def _upgrade_holdings(self):
+        """Databases made before holdings were kept per report date have the key (etf, ticker); rebuild them."""
+        pk = {r["name"] for r in self.conn.execute("PRAGMA table_info(holdings)") if r["pk"]}
+        if "as_of" in pk:
+            return
+        self.conn.executescript(
+            "ALTER TABLE holdings RENAME TO holdings_old;" + HOLDINGS_TABLE +
+            "INSERT OR REPLACE INTO holdings (etf, ticker, name, weight, exchange, yahoo_symbol, as_of, source) "
+            "SELECT etf, ticker, name, weight, exchange, yahoo_symbol, COALESCE(as_of, ''), source FROM holdings_old;"
+            "DROP TABLE holdings_old;")
 
     def close(self):
         self.conn.close()
@@ -135,22 +150,48 @@ class SqliteStore:
         )
         self.conn.commit()
 
-    def replace_holdings(self, etf, rows):
-        self.conn.execute("DELETE FROM holdings WHERE etf=?", (etf,))
+    _HOLDING_COLS = "(etf, ticker, name, weight, exchange, yahoo_symbol, as_of, source)"
+
+    def _insert_holdings(self, etf, rows):
         self.conn.executemany(
-            "INSERT OR REPLACE INTO holdings (etf, ticker, name, weight, exchange, yahoo_symbol, as_of, source) "
-            "VALUES (?,?,?,?,?,?,?,?)",
+            "INSERT OR REPLACE INTO holdings " + self._HOLDING_COLS + " VALUES (?,?,?,?,?,?,?,?)",
             [(etf, r["ticker"], r["name"], r["weight"], r.get("exchange"), r.get("yahoo_symbol"),
-              r.get("as_of"), r["source"]) for r in rows],
-        )
+              r.get("as_of") or "", r["source"]) for r in rows])
+
+    def save_holdings(self, etf, as_of, rows):
+        """Replace one report (the fund's holdings as of one date); other dates are kept."""
+        self.conn.execute("DELETE FROM holdings WHERE etf=? AND as_of=?", (etf, as_of or ""))
+        self._insert_holdings(etf, [{**r, "as_of": as_of} for r in rows])
         self.conn.commit()
         return len(rows)
 
-    def holdings(self, etf, limit=None):
-        q = "SELECT * FROM holdings WHERE etf=? ORDER BY weight DESC"
+    def replace_holdings(self, etf, rows):
+        """Replace every stored report of one fund with `rows` (each row carries its own as_of)."""
+        self.conn.execute("DELETE FROM holdings WHERE etf=?", (etf,))
+        self._insert_holdings(etf, rows)
+        self.conn.commit()
+        return len(rows)
+
+    def holdings_dates(self, etf):
+        """Report dates stored for the fund, oldest first ('' is a report of unknown date)."""
+        return [r["as_of"] for r in self.conn.execute(
+            "SELECT DISTINCT as_of FROM holdings WHERE etf=? ORDER BY as_of", (etf,))]
+
+    def holdings(self, etf, limit=None, as_of=None):
+        """Rows of one report, largest weight first. as_of=None means the fund's latest report."""
+        if as_of is None:
+            dates = self.holdings_dates(etf)
+            if not dates:
+                return []
+            as_of = dates[-1]
+        q = "SELECT * FROM holdings WHERE etf=? AND as_of=? ORDER BY weight DESC"
         if limit:
             q += " LIMIT %d" % int(limit)
-        return [dict(r) for r in self.conn.execute(q, (etf,))]
+        return [{**dict(r), "as_of": r["as_of"] or None} for r in self.conn.execute(q, (etf, as_of))]
+
+    def holdings_reports(self, etf):
+        """{as_of: rows, largest weight first} for every stored report of the fund."""
+        return {d: self.holdings(etf, as_of=d) for d in self.holdings_dates(etf)}
 
     def holdings_etfs(self):
         return [r["etf"] for r in self.conn.execute("SELECT DISTINCT etf FROM holdings ORDER BY etf")]
@@ -193,12 +234,23 @@ def log_fetch(conn, symbol, provider, rows, status, detail=None):
 
 
 def replace_holdings(conn, etf, rows):
-    """Replace all stored holdings for one ETF. rows: dicts with the holdings columns."""
+    """Replace every stored report of one ETF. rows: dicts with the holdings columns (and their own as_of)."""
     return conn.replace_holdings(etf, rows)
 
 
-def holdings(conn, etf, limit=None):
-    return conn.holdings(etf, limit)
+def save_holdings(conn, etf, as_of, rows):
+    """Store one report (the fund's holdings as of `as_of`), replacing that date's rows and keeping other dates."""
+    return conn.save_holdings(etf, as_of, rows)
+
+
+def holdings(conn, etf, limit=None, as_of=None):
+    """Rows of one report, largest weight first; the latest report when as_of is None."""
+    return conn.holdings(etf, limit, as_of)
+
+
+def holdings_dates(conn, etf):
+    """Report dates stored for an ETF, oldest first."""
+    return conn.holdings_dates(etf)
 
 
 def save_explanation(conn, event_id, country, r):

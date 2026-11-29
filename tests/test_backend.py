@@ -105,6 +105,52 @@ class DbAndFetchTests(unittest.TestCase):
             self.assertEqual(len(db.closes(conn, "GOOD")), n1)
 
 
+class HoldingsReportTests(unittest.TestCase):
+    base = {"name": "n", "source": "s"}
+
+    def test_reports_kept_per_date_and_latest_is_default(self):
+        conn = db.connect(":memory:")
+        db.save_holdings(conn, "EWJ", "2024-05-31", [{"ticker": "A", "weight": 1.0, **self.base}])
+        db.save_holdings(conn, "EWJ", "2025-05-31", [{"ticker": "B", "weight": 2.0, **self.base}, {"ticker": "C", "weight": 3.0, **self.base}])
+        db.save_holdings(conn, "EWJ", "2024-05-31", [{"ticker": "A2", "weight": 1.5, **self.base}])
+        db.save_holdings(conn, "EWY", "2024-05-31", [{"ticker": "Z", "weight": 9.0, **self.base}])
+        self.assertEqual(db.holdings_dates(conn, "EWJ"), ["2024-05-31", "2025-05-31"])
+        self.assertEqual([h["ticker"] for h in db.holdings(conn, "EWJ")], ["C", "B"])
+        self.assertEqual([h["ticker"] for h in db.holdings(conn, "EWJ", as_of="2024-05-31")], ["A2"])
+        self.assertEqual(db.holdings(conn, "EWJ", as_of="2020-01-01"), [])
+        self.assertEqual(db.holdings(conn, "NONE"), [])
+        self.assertEqual({d: len(r) for d, r in conn.holdings_reports("EWJ").items()}, {"2024-05-31": 1, "2025-05-31": 2})
+        self.assertEqual(conn.holdings_etfs(), ["EWJ", "EWY"])
+        db.replace_holdings(conn, "EWJ", [{"ticker": "N", "weight": 1.0, "as_of": "2026-01-31", **self.base}])
+        self.assertEqual(db.holdings_dates(conn, "EWJ"), ["2026-01-31"])
+        self.assertEqual(db.holdings_dates(conn, "EWY"), ["2024-05-31"])
+
+    def test_unknown_report_date_is_stored_and_returned_as_none(self):
+        conn = db.connect(":memory:")
+        db.replace_holdings(conn, "EWJ", [{"ticker": "A", "weight": 1.0, **self.base}])
+        self.assertIsNone(db.holdings(conn, "EWJ")[0]["as_of"])
+
+    def test_old_database_with_one_report_per_fund_is_upgraded_in_place(self):
+        import os
+        import sqlite3
+        import tempfile
+        path = os.path.join(tempfile.mkdtemp(), "old.db")
+        raw = sqlite3.connect(path)
+        raw.execute("CREATE TABLE holdings (etf TEXT NOT NULL, ticker TEXT NOT NULL, name TEXT NOT NULL, weight REAL NOT NULL, "
+                    "exchange TEXT, yahoo_symbol TEXT, as_of TEXT, source TEXT NOT NULL, PRIMARY KEY (etf, ticker))")
+        raw.execute("INSERT INTO holdings VALUES ('EWJ','A','Toyota',5.0,NULL,'7203.T','2026-07-31','SEC')")
+        raw.execute("INSERT INTO holdings VALUES ('EWJ','B','Sony',3.0,NULL,NULL,NULL,'SEC')")
+        raw.commit()
+        raw.close()
+        conn = db.connect(path)
+        self.assertEqual(db.holdings_dates(conn, "EWJ"), ["", "2026-07-31"])
+        self.assertEqual(db.holdings(conn, "EWJ")[0]["yahoo_symbol"], "7203.T")
+        db.save_holdings(conn, "EWJ", "2025-07-31", [{"ticker": "A", "weight": 4.0, **self.base}])  # new key works
+        self.assertEqual(len(db.holdings_dates(conn, "EWJ")), 3)
+        conn.close()
+        db.connect(path).close()  # a second open is a no-op
+
+
 class YahooParseTests(unittest.TestCase):
     def test_parse_skips_null_closes_and_applies_offset(self):
         payload = {"chart": {"result": [{
@@ -126,14 +172,18 @@ class YahooParseTests(unittest.TestCase):
 
 
 class DefaultTargetTest(unittest.TestCase):
-    def test_with_holdings_adds_stored_company_symbols_only(self):
+    def test_with_holdings_adds_latest_report_company_symbols_only(self):
         import os
         import tempfile
         from backend.symbols import ALL_ETFS
         path = os.path.join(tempfile.mkdtemp(), "t.db")
         conn = db.connect(path)
-        for sym in ("SPY", "7203.T", "AAPL"):
+        for sym in ("SPY", "7203.T", "AAPL", "OLD.T"):
             db.upsert_prices(conn, sym, [{"date": "2024-01-02", "adj_close": 1.0}])
+        h = {"name": "n", "weight": 1.0, "source": "s"}
+        db.save_holdings(conn, "EWJ", "2024-05-31", [{"ticker": "O", "yahoo_symbol": "OLD.T", **h}])  # older report: not refreshed
+        db.save_holdings(conn, "EWJ", "2025-05-31", [{"ticker": "A", "yahoo_symbol": "7203.T", **h}, {"ticker": "B", "yahoo_symbol": None, **h}])
+        db.save_holdings(conn, "SPY", "2025-05-31", [{"ticker": "C", "yahoo_symbol": "AAPL", **h}, {"ticker": "D", "yahoo_symbol": "SPY", **h}])
         conn.close()
         ran, real_run = [], fetch_history.run
         fetch_history.run = lambda symbols, start, end, db_path, *a, **k: ran.append(list(symbols)) or []

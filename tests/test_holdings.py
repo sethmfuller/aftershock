@@ -73,5 +73,26 @@ class SpreadsheetMLTest(unittest.TestCase):
         self.assertEqual(rows[0]["yahoo_symbol"], "AAPL")
 
 
+class PickReportTest(unittest.TestCase):
+    def test_latest_on_or_before_the_event(self):
+        d = ["2025-05-31", "2024-05-31", "2024-08-05"]
+        self.assertEqual(holdings.pick_report(d, "2024-08-05"), ("2024-08-05", 0))
+        self.assertEqual(holdings.pick_report(d, "2024-08-06"), ("2024-08-05", 1))
+        self.assertEqual(holdings.pick_report(d, "2025-04-03"), ("2024-08-05", 241))
+        self.assertEqual(holdings.pick_report(d, "2030-01-01")[0], "2025-05-31")
+
+    def test_event_before_every_report_uses_the_earliest_and_a_negative_gap(self):
+        self.assertEqual(holdings.pick_report(["2024-05-31", "2025-05-31"], "2024-05-21"), ("2024-05-31", -10))
+
+    def test_unknown_dates_and_no_reports(self):
+        self.assertEqual(holdings.pick_report([""], "2024-01-01"), ("", None))
+        self.assertEqual(holdings.pick_report(["", "2024-01-31"], "2024-03-01")[0], "2024-01-31")
+        self.assertEqual(holdings.pick_report([], "2024-01-01"), (None, None))
+
+    def test_gap_text(self):
+        self.assertEqual([holdings.gap_text(d) for d in (1, 12, -59, 60, 200, 730, -1000)],
+                         ["1 day", "12 days", "59 days", "2 months", "7 months", "2.0 years", "2.7 years"])
+
+
 if __name__ == "__main__":
     unittest.main()

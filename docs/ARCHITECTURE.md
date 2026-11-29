@@ -80,7 +80,7 @@ Two principles shape everything:
 **Ingest (offline, occasional)**
 
 1. `fetch_history.py` requests each ETF's daily history from Yahoo and upserts rows into `prices`.
-2. A person downloads the quarterly SEC Form N-PORT ZIP in a browser; `import_nport.py` stores each fund's latest equity holdings in `holdings`, maps the top ones to Yahoo symbols through OpenFIGI and (with `--fetch-prices`) fetches their price histories into the same `prices` table, keyed by Yahoo symbol such as `7203.T`. The daily job refreshes those company prices with `fetch_history.py --with-holdings`.
+2. A person downloads the quarterly SEC Form N-PORT ZIP in a browser; `import_nport.py` stores every report in the data sets (one set of equity holdings per fund and report date) in `holdings`, maps the top ones to Yahoo symbols through OpenFIGI and (with `--fetch-prices`) fetches their price histories into the same `prices` table, keyed by Yahoo symbol such as `7203.T`. The daily job refreshes those company prices with `fetch_history.py --with-holdings`.
 3. `generate_explanations.py` builds the evidence for chosen (event, country) pairs, calls the model, checks the answer, and stores it in `explanations`.
 
 **Serve (online, per request)**
@@ -142,14 +142,14 @@ The API uses in-process `lru_cache` for computed events, price series and holdin
 - **Timing.** ETFs trade in US hours, so an Asian market's reaction can appear a day late or early. Example: on 2024-08-05 Taiwan and Korea show the most unusual moves; Japan's ETF had already fallen the days before. The UI states this. A real fix needs local index data (v2).
 - **Attribution does not sum to the ETF move.** Company moves use home-exchange closes in local currency; the ETF is in US dollars and trades in US hours. The UI states this.
 - **Licensing.** Holdings come from SEC Form N-PORT, which the SEC allows to be copied and redistributed with citation. The iShares files are for personal use only and are never published. Yahoo's endpoint is unofficial and free data tiers are non-commercial; the owner accepted that risk on 2026-11-28. OpenFIGI's ticker field is not clearly covered by its terms; it is used to build price symbols and is not shown.
-- **Coverage.** Holdings are loaded for all 23 funds (SPY's United States uses the iShares Core S&P 500 ETF), top 10 holdings each get prices; India (2 of 10) and Saudi Arabia (0 of 10) have symbol gaps. N-PORT is quarterly, so weights lag by a few months. Explanations have not been generated yet.
+- **Coverage.** Holdings are loaded for all 23 funds (SPY's United States uses the iShares Core S&P 500 ETF), top 10 holdings each get prices; India (2 of 10) and Saudi Arabia (0 of 10) have symbol gaps. N-PORT is quarterly; each event uses the fund's latest report dated before it (see DESIGN.md section 6). Explanations have not been generated yet.
 - **Events.** Eight events; dates, notes and source links verified by the owner on 2026-11-28. Any new source is marked unchecked until a person verifies it.
 
 ## 9. Testing and quality gates
 
 | Layer | How |
 | --- | --- |
-| Backend logic | `python -m unittest discover -s tests` (56 offline tests: metrics, provider parsing, API and static export with a synthetic database, the Firestore store with a fake client, holdings parsing, explanation checks with a fake model client). |
+| Backend logic | `python -m unittest discover -s tests` (67 offline tests: metrics, provider parsing, API and static export with a synthetic database, the Firestore store with a fake client, holdings parsing, explanation checks with a fake model client). |
 | Front end | `cd web && npm run check` (svelte-check, TypeScript strict) and `npm run build`. |
 | Data sanity | `scripts/check_events.py` prints each event's reaction table for comparison with what actually happened. |
 
