@@ -261,5 +261,70 @@
    1
   ],
   "text": "Israel's fund (EIS) fell 7.1% on the event day, 5.3 times its typical daily swing of 1.34%. Bank Leumi (7.0% of the fund) fell 9.0% and Bank Hapoalim fell 9.5%, the two largest listed drags at 0.64 and 0.58 points. Cited titles say Tel Aviv shares plunged and stocks sank across the Mideast as Israel went to war with Hamas, which names the likely driver; the event note says the US-listed ETF first traded on Monday 2023-10-09."
+ },
+ {
+  "event": "e12",
+  "country": "TW",
+  "label": "possible cause",
+  "cited_sources": [
+   0
+  ],
+  "text": "Taiwan's fund (EWT) fell 11.5% on the event day, 5.6 times its typical daily swing of 2.05%. MediaTek (7.6% of the fund) fell 6.9% and was the largest listed drag at 0.52 points, followed by Delta Electronics, which fell 7.4%. The cited CNN headline describes a global tech sell-off, which is consistent with this fall but does not name Taiwan."
+ },
+ {
+  "event": "e12",
+  "country": "US",
+  "label": "likely cause",
+  "cited_sources": [
+   0,
+   1
+  ],
+  "text": "The US fund (SPY) fell 4.4% on the event day, 5.4 times its typical daily swing of 0.81%. NVIDIA (7.5% of the fund) fell 9.3% and was the largest listed drag at 0.69 points, followed by Micron Technology, which fell 17.5%. The listed companies fell by more than the fund as a whole. The cited CNN headline names a tech sell-off that wiped $2.5 trillion off stocks, and the CNBC headline calls it the Nasdaq's worst session in 18 months; both fit a fall led by these companies."
+ },
+ {
+  "event": "e12",
+  "country": "KR",
+  "label": "possible cause",
+  "cited_sources": [
+   0
+  ],
+  "text": "South Korea's fund (EWY) fell 13.5% on the event day, 3.7 times its typical daily swing of 3.68%. SK hynix (30.9% of the fund) fell 9.5% and was the largest listed drag at 2.92 points, followed by Samsung Electronics, which fell 7.6%. The cited CNN headline describes a global tech sell-off, which is consistent with a fall led by these two holdings but does not name Korea."
+ },
+ {
+  "event": "e12",
+  "country": "JP",
+  "label": "possible cause",
+  "cited_sources": [
+   0
+  ],
+  "text": "Japan's fund (EWJ) fell 6.0% on the event day, 4.5 times its typical daily swing of 1.31%. Advantest (down 14.7%) and Murata Manufacturing (down 16.6%) were among the largest listed drags, while Toyota (3.4% of the fund) rose 16.7%, adding 0.57 points, so the listed contributions do not explain the whole move. The cited CNN headline describes a global tech sell-off, which is consistent with a broad fall but does not name Japan, and company moves use Tokyo closes that can be offset by a day from the ETF."
+ },
+ {
+  "event": "e13",
+  "country": "TW",
+  "label": "possible cause",
+  "cited_sources": [
+   0,
+   1
+  ],
+  "text": "Taiwan's fund (EWT) fell 10.9% on the event day, 4.7 times its typical daily swing of 2.32%. Taiwan Semiconductor Manufacturing Company (19.3% of the fund) fell 4.8% and was the largest listed drag at 0.92 points, followed by MediaTek, which fell 9.9%. The cited Reuters headline describes a snowballing sell-off in global markets, and the Taipei Times headline, dated 2026-11-18, links a fall in Taiwanese shares to AI concerns; both are consistent with this move but do not establish its cause on this day."
+ },
+ {
+  "event": "e13",
+  "country": "US",
+  "label": "possible cause",
+  "cited_sources": [
+   0
+  ],
+  "text": "The US fund (SPY) fell 3.6% on the event day, 4.2 times its typical daily swing of 0.87%. NVIDIA (7.5% of the fund) fell 14.0% and was the largest listed drag at 1.05 points, followed by Broadcom, which fell 12.2%. The listed companies fell by more than the fund as a whole. The cited Reuters headline describes a snowballing sell-off in global markets, which is consistent with the fall but does not name the US."
+ },
+ {
+  "event": "e13",
+  "country": "KR",
+  "label": "possible cause",
+  "cited_sources": [
+   0
+  ],
+  "text": "South Korea's fund (EWY) fell 8.4% on the event day, 2.2 times its typical daily swing of 3.79%. SK hynix (30.9% of the fund) fell 5.9% and was the largest listed drag at 1.83 points, followed by Samsung Electronics, which fell 7.0%. The cited Reuters headline describes a snowballing sell-off in global markets, which is consistent with the move but does not name Korea."
  }
 ]
