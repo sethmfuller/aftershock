@@ -66,13 +66,23 @@ class YahooChartProvider:
         stamps = r.get("timestamp") or []
         quote = (r.get("indicators", {}).get("quote") or [{}])[0]
         adj = (r.get("indicators", {}).get("adjclose") or [{}])[0].get("adjclose") or []
-        offset = (r.get("meta") or {}).get("gmtoffset", 0) or 0
+        meta = r.get("meta") or {}
+        offset = meta.get("gmtoffset", 0) or 0
+        is_currency = meta.get("instrumentType") == "CURRENCY"
+        if is_currency:
+            # Currency bars start at midnight London time, stamped in UTC (23:00 the day before in summer) with
+            # a reported offset of 0, so the stamp's date can be a day early. Two hours puts both seasons on
+            # the bar's own day.
+            offset = 2 * 3600
         rows = []
         for i, ts in enumerate(stamps):
             close = _at(quote.get("close"), i)
             if close is None:
                 continue  # non-trading rows come back as nulls
-            day = datetime.fromtimestamp(ts + offset, tz=timezone.utc).date().isoformat()
+            when = datetime.fromtimestamp(ts + offset, tz=timezone.utc).date()
+            if is_currency and when.weekday() >= 5:
+                continue  # the newest row can be a live weekend quote, not a daily close
+            day = when.isoformat()
             rows.append({
                 "date": day,
                 "open": _at(quote.get("open"), i),

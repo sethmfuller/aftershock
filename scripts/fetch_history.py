@@ -2,7 +2,7 @@
 """Download daily price history for the tracked ETFs into SQLite.
 
 Usage:
-  python3 scripts/fetch_history.py                  # all 23 ETFs, from 2019-01-01
+  python3 scripts/fetch_history.py                  # all 23 ETFs and the 17 currency pairs, from 2019-01-01
   python3 scripts/fetch_history.py --symbols EWJ SPY
   python3 scripts/fetch_history.py --start 2015-01-01 --full   # ignore what is stored
   python3 scripts/fetch_history.py --with-holdings  # also refresh the companies in each fund's latest holdings report
@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from backend import db  # noqa: E402
 from backend.providers import YahooChartProvider, ProviderError  # noqa: E402
-from backend.symbols import ALL_ETFS  # noqa: E402
+from backend.symbols import ALL_ETFS, CURRENCY_SYMBOLS  # noqa: E402
 import time  # noqa: E402
 
 
@@ -50,7 +50,7 @@ def run(symbols, start, end, db_path, provider, full=False, pause=0.6, out=print
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--symbols", nargs="*", default=ALL_ETFS)
+    ap.add_argument("--symbols", nargs="*", default=ALL_ETFS + CURRENCY_SYMBOLS)
     ap.add_argument("--start", default="2019-01-01", help="YYYY-MM-DD (default covers the 2020 events plus a volatility lookback)")
     ap.add_argument("--end", default=None, help="YYYY-MM-DD (default today)")
     ap.add_argument("--db", default=db.default_target(), help="SQLite path or firestore://PROJECT_ID (default: $AFTERSHOCK_DB or data/aftershock.db)")

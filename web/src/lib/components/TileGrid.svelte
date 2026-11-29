@@ -1,7 +1,7 @@
 <script lang="ts">
-  import type { CountryReaction } from '$lib/types';
-  import { fillFor, metricText, textOn, pct2, type Mode } from '$lib/format';
-  import { TILE_POS } from '$lib/layout';
+  import type { CountryReaction } from '#lib/types.ts';
+  import { fillFor, metricText, textOn, pct2, type Mode } from '#lib/format.ts';
+  import { TILE_POS } from '#lib/layout.ts';
 
   let { countries, win, mode, selected, onpick }: {
     countries: CountryReaction[]; win: number; mode: Mode; selected: string; onpick: (code: string) => void;

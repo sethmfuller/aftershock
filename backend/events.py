@@ -81,7 +81,7 @@ EVENTS = [
     {"id": "e2", "date": "2025-04-03", "cat": "Policy",  "title": "US announces sweeping tariffs",
      "note": "Announced after the US close on 2025-04-02; the first trading reaction is 2025-04-03."},
     {"id": "e8", "date": "2026-11-23", "cat": "Markets", "title": "Nvidia reinstates Jensen Huang as CEO",
-     "note": "Huang resigned on 2026-11-12; the board reinstated him on 2026-11-23. Nvidia's own shares rose about 31% that day. The country figures show how markets moved, not why."},
+     "note": "Huang resigned on 2026-11-12; the board reinstated him on 2026-11-23. Nvidia's own shares rose about 31% that day. This was a rebound: on 2026-11-20 the US fund (SPY) had fallen about 3.6% and Taiwan's (EWT) about 10.9%, so part of the 11-23 rise retraces that fall. The country figures show how markets moved, not why."},
     {"id": "e7", "date": "2026-11-19", "cat": "Markets", "title": "Anthropic shares begin trading on Nasdaq",
      "note": "Priced on 2026-11-18; first trade on 2026-11-19 under the ticker ANT. The numbers show how markets moved around that day; they do not show that the listing caused the moves."},
     {"id": "e11", "date": "2021-07-26", "cat": "Policy", "title": "China's tutoring crackdown hits its stocks",

@@ -11,10 +11,10 @@ The price and holdings scripts use only the Python standard library with the SQL
 
 ## Price history
 
-    python3 scripts/fetch_history.py          # daily history for the 23 country ETFs into data/aftershock.db
+    python3 scripts/fetch_history.py          # daily history for the 23 country ETFs and 18 currency pairs into data/aftershock.db
     python3 scripts/check_events.py           # prints the computed reaction table for each event
 
-`fetch_history.py` fetches only what is new since the last run, so it is safe to re-run. Options: `--symbols`, `--start` (default 2019-01-01), `--end`, `--full` (refetch the whole range), `--db`.
+`fetch_history.py` fetches only what is new since the last run, so it is safe to re-run. Currency pairs (`XXX=X` and `XXXUSD=X`, see `CURRENCY_SYMBOLS` in `backend/symbols.py`) are fetched with the ETFs; the scheduled and manual deploy runs include them, so the first run after the currency change downloads their history into Firestore. Options: `--symbols`, `--start` (default 2019-01-01), `--end`, `--full` (refetch the whole range), `--db`.
 
 The source is Yahoo's unofficial chart endpoint: fine for development, not cleared for a public site.
 

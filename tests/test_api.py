@@ -34,12 +34,23 @@ class ApiTest(unittest.TestCase):
             db.save_holdings(conn, "EWJ", as_of, [
                 {"ticker": "T1", "name": "Test Co", "weight": weight, "yahoo_symbol": "T1", "source": "test"}])
         db.upsert_prices(conn, "T1", rows)
+        # JPY=X is yen per dollar and rises 1% a day, so the yen weakens; EURUSD=X is dollars per euro and rises
+        # 1% a day, so the euro strengthens. CAD has no history loaded.
+        fx = {"JPY=X": [], "EURUSD=X": []}
+        for d in range(2200):
+            day = start + datetime.timedelta(days=d)
+            if day.weekday() < 5:
+                for sym in fx:
+                    fx[sym].append({"date": day.isoformat(), "adj_close": 100.0 * 1.01 ** len(fx[sym])})
+        for sym, r in fx.items():
+            db.upsert_prices(conn, sym, r)
         conn.close()
         os.environ["AFTERSHOCK_DB"] = path
         from backend import api
         api._series.cache_clear()
         api._compute.cache_clear()
         api._holdings_data.cache_clear()
+        api._fx_series.cache_clear()
         cls.client = TestClient(api.app)
 
     def test_events_list(self):
@@ -88,6 +99,18 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(jp["by_window"][0][0]["ticker"], "T1")
         self.assertEqual(self.client.get("/api/events/zz").status_code, 404)
         self.assertEqual(self.client.get("/api/events/e1/countries/XX").status_code, 404)
+
+    def test_currency_moves_are_dollars_per_unit(self):
+        get = lambda code: self.client.get("/api/events/e1/countries/%s" % code).json()["currency"]
+        jp, de = get("JP"), get("DE")
+        self.assertEqual((jp["status"], jp["code"], len(jp["moves"]), len(jp["z"])), ("ok", "JPY", 4, 4))
+        self.assertLess(jp["moves"][0], 0)    # yen per dollar rose, so the yen fell against the dollar
+        self.assertGreater(de["moves"][0], 0)  # dollars per euro rose, so the euro rose
+        self.assertAlmostEqual(de["moves"][0], 1.0, places=6)
+        self.assertAlmostEqual(jp["moves"][0], (1 / 1.01 - 1) * 100, places=6)
+        self.assertEqual(get("US")["status"], "none")
+        self.assertEqual(get("CA")["status"], "unavailable")
+        self.assertEqual(get("FR")["code"], "EUR")  # the euro countries share one pair
 
     def test_static_export_matches_api(self):
         import json

@@ -1,7 +1,7 @@
 <script lang="ts">
-  import type { EventDetail } from '$lib/types';
-  import { envelopePoints, longDate, magColor, metricText, toneFor, LEGEND, Z_STEPS, RAW_STEPS, type Mode } from '$lib/format';
-  import { TIPS } from '$lib/tips';
+  import type { EventDetail } from '#lib/types.ts';
+  import { envelopePoints, longDate, magColor, metricText, toneFor, LEGEND, Z_STEPS, RAW_STEPS, type Mode } from '#lib/format.ts';
+  import { TIPS } from '#lib/tips.ts';
   import Tip from './Tip.svelte';
   import WorldMap from './WorldMap.svelte';
   import TileGrid from './TileGrid.svelte';

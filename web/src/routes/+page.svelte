@@ -1,15 +1,15 @@
 <script lang="ts">
   import { onMount, untrack } from 'svelte';
   import { replaceState } from '$app/navigation';
-  import { getCountry, getEvent, listEvents } from '$lib/api';
-  import type { CountryDetail, EventDetail, EventSummary } from '$lib/types';
-  import type { Mode } from '$lib/format';
-  import { prefs } from '$lib/prefs.svelte';
-  import { metricText, pct2, toneFor } from '$lib/format';
-  import EventList from '$lib/components/EventList.svelte';
-  import EventCenter from '$lib/components/EventCenter.svelte';
-  import Tip from '$lib/components/Tip.svelte';
-  import CountryPanel from '$lib/components/CountryPanel.svelte';
+  import { getCountry, getEvent, listEvents } from '#lib/api.ts';
+  import type { CountryDetail, EventDetail, EventSummary } from '#lib/types.ts';
+  import type { Mode } from '#lib/format.ts';
+  import { prefs } from '#lib/prefs.svelte.ts';
+  import { metricText, pct2, toneFor } from '#lib/format.ts';
+  import EventList from '#lib/components/EventList.svelte';
+  import EventCenter from '#lib/components/EventCenter.svelte';
+  import Tip from '#lib/components/Tip.svelte';
+  import CountryPanel from '#lib/components/CountryPanel.svelte';
 
   let events = $state<EventSummary[]>([]);
   let eventId = $state('');

@@ -1,7 +1,7 @@
 <script lang="ts">
-  import type { EventSummary } from '$lib/types';
-  import { envelopePoints, longDate, magColor, pct1 } from '$lib/format';
-  import { TIPS } from '$lib/tips';
+  import type { EventSummary } from '#lib/types.ts';
+  import { envelopePoints, longDate, magColor, pct1 } from '#lib/format.ts';
+  import { TIPS } from '#lib/tips.ts';
   import Tip from './Tip.svelte';
 
   let { events, selected, onpick }: { events: EventSummary[]; selected: string; onpick: (id: string) => void } = $props();
