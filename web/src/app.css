@@ -29,6 +29,14 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 a { text-underline-offset: 3px; text-decoration-thickness: 1px; transition: color 0.18s ease; }
 a:hover { text-decoration-thickness: 2px; }
 
+/* Native selects get one chevron that matches the dark controls. */
+select { appearance: none; -webkit-appearance: none; padding-right: 32px !important; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23a0a4ad' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 12px center; }
+/* The search box's clear button is dimmed to match the muted text. */
+input[type='search']::-webkit-search-cancel-button { filter: grayscale(1) brightness(1.4); opacity: 0.7; cursor: pointer; }
+/* Panels scroll on their own without dragging the page behind them. */
+.panel { overscroll-behavior: contain; }
+button:active:not(:disabled) { transition-duration: 0.05s; }
+
 /* Scrollbars are hidden everywhere; scrolling still works. */
 * { scrollbar-width: none; }
 *::-webkit-scrollbar { display: none; }

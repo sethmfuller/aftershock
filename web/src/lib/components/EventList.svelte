@@ -66,6 +66,8 @@
   .card { display: block; width: 100%; padding: 12px; border-radius: 4px; box-sizing: border-box; background: var(--page); border: 1px solid transparent; }
   .card { position: relative; animation: rise 0.35s ease-out both; animation-delay: calc(min(var(--n, 0), 12) * 30ms); }
   .card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .card:active { transform: scale(0.995); }
+  .card.on svg polygon { fill-opacity: 0.55; }
   .card:hover { background: #24262b; border-color: var(--outline); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25); }
   .card.on, .card.on:hover { background: #383b42; border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent), 0 0 0 1px rgba(59, 130, 246, 0.25); }
   @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }

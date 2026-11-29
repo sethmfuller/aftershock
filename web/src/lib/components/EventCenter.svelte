@@ -182,6 +182,7 @@
     .controls { display: grid; grid-template-columns: repeat(4, 1fr); }
     .controls > .label { grid-column: 1 / -1; margin: 4px 0 0; }
     .controls .seg { text-align: center; padding-left: 4px; padding-right: 4px; }
+    @media (max-width: 400px) { .controls .seg { font-size: 11px; } }
     .controls .right { grid-column: 1 / -1; margin: 6px 0 0; display: grid; grid-template-columns: 1fr 1fr; }
     .controls .right .gap { grid-column: 1 / -1; margin: 4px 0 0; }
     .controls .right :global(.tip) { display: block; }

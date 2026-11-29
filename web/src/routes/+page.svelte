@@ -243,14 +243,17 @@
   @media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
   @media (min-width: 1000px) { .skeleton { grid-template-columns: 270px 1fr 310px; flex: 1; } .sk.a, .sk.b, .sk.c { height: auto; min-height: 400px; } }
   .pane { display: none; width: 100%; min-width: 0; }
-  .pane.active { display: block; }
+  .pane.active { display: block; animation: panein 0.22s ease-out; }
+  @keyframes panein { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .pane.active { animation: none; } }
   .picked, .tabs { display: none; }
   @keyframes slideup { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .picked { animation: none !important; } }
   @media (max-width: 999px) {
     .page { padding: 12px 12px calc(124px + env(safe-area-inset-bottom)); padding-left: max(12px, env(safe-area-inset-left)); padding-right: max(12px, env(safe-area-inset-right)); gap: 12px; }
     header { flex-wrap: nowrap; }
-    h1 { font-size: 21px; }
+    h1 { font-size: 21px; white-space: nowrap; }
+    @media (max-width: 400px) { h1 { font-size: 17px; } }
     .sub { font-size: 10px; }
     .tag { display: none; }
     .right { flex: none; }

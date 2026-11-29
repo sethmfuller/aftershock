@@ -35,6 +35,7 @@
   @media (max-width: 700px) { .grid { min-width: 560px; } .val { font-size: 10px; } }
   .grid { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 4px; }
   .tile { transition: background-color 0.35s ease, color 0.35s ease, transform 0.15s ease, filter 0.15s ease; }
+  .tile:focus-visible { outline: 2px solid var(--accent) !important; outline-offset: 2px; z-index: 2; position: relative; }
   .tile:hover { transform: scale(1.12); filter: brightness(1.15); position: relative; z-index: 1; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45); }
   @media (prefers-reduced-motion: reduce) { .tile, .tile:hover { transition: none; transform: none; } }
   .tile { aspect-ratio: 1 / 1.3; border-radius: 4px; outline-offset: 1px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0; text-align: center; }

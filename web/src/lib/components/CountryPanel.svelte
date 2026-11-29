@@ -149,11 +149,11 @@
     .panel > :global(*) { flex-shrink: 0; }
   }
   .pick { display: flex; flex-direction: column; gap: 4px; }
-  select { font: inherit; font-size: 14px; color: var(--text); background: var(--page); border: 1px solid var(--outline); border-radius: 4px; padding: 9px 10px; min-height: 40px; }
+  select { font: inherit; font-size: 14px; color: var(--text); background-color: var(--page); border: 1px solid var(--outline); border-radius: 4px; padding: 9px 10px; min-height: 40px; }
   select { transition: border-color 0.18s ease, box-shadow 0.18s ease; }
   select:hover { border-color: var(--soft); }
   select:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3); }
-  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding-top: 4px; }
   h2 { margin: 0 0 4px; font-weight: 800; font-size: 28px; letter-spacing: -0.03em; line-height: 1.1; }
   .move { font-family: var(--mono); font-weight: 500; font-size: 22px; }
   .box { background: var(--page); border: 1px solid var(--line); border-radius: 6px; padding: 12px; }
@@ -170,6 +170,7 @@
   .spark { position: relative; height: 70px; background: var(--page); border: 1px solid var(--line); border-radius: 6px; }
   .spark svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   .bars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+  .bar .mono { font-size: 13px; font-weight: 500; }
   .bar { display: flex; flex-direction: column; gap: 2px; }
   .sec { border-top: 1px solid var(--line); padding-top: 12px; }
   .chip { padding: 2px 9px; border-radius: 999px; border: 1px solid var(--outline); font-family: var(--mono); font-size: 11px; color: var(--soft); }
