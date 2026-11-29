@@ -4,6 +4,7 @@ All inputs are sorted lists of (date_str, adj_close) as returned by db.closes().
 """
 import bisect
 import math
+from datetime import date
 
 # Trading-day offsets from the last close BEFORE the event, matching the mock's
 # four windows: event day, +1 day, +1 week, +1 month.
@@ -49,6 +50,47 @@ def window_moves(series, event_date, offsets=WINDOW_OFFSETS):
         j = i0 + k
         out.append((series[j][1] / base - 1.0) * 100.0 if j < len(series) and base else None)
     return out
+
+
+def window_dates(series, event_date, offsets=WINDOW_OFFSETS):
+    """(base date, [end date per offset]) of the windows `window_moves` measures on this series.
+
+    The end date is None if the series does not reach that far."""
+    dates = [d for d, _ in series]
+    i0 = bisect.bisect_left(dates, event_date) - 1
+    if i0 < 0:
+        return None, [None] * len(offsets)
+    return dates[i0], [dates[i0 + k] if i0 + k < len(dates) else None for k in offsets]
+
+
+MAX_BASE_AGE_DAYS = 10  # longest holiday closure (e.g. Lunar New Year) a company's base close may span
+
+
+LONG_WINDOW_OFFSET = 5  # windows of at least this many trading days tolerate a closed end date
+LONG_WINDOW_END_SLACK_DAYS = 5  # ...by using the last close up to this many days earlier (a long weekend)
+
+
+def move_between(series, base_date, end_date, end_slack_days=0):
+    """Percent move of another series over the same dates as a reference window.
+
+    The start is the last close on or before `base_date`. The end is the close ON `end_date`, or, if
+    `end_slack_days` allows, the last close up to that many days earlier. With no slack, a company that did
+    not trade that day has no move for the window, rather than one stretched across its holiday. None if
+    either price is missing, the start close is more than MAX_BASE_AGE_DAYS old, or the end close is not
+    after the start close."""
+    if base_date is None or end_date is None:
+        return None
+    dates = [d for d, _ in series]
+    j = bisect.bisect_right(dates, end_date) - 1
+    i = bisect.bisect_right(dates, base_date) - 1
+    if i < 0 or j <= i:
+        return None
+    if (date.fromisoformat(end_date) - date.fromisoformat(dates[j])).days > end_slack_days:
+        return None
+    if (date.fromisoformat(base_date) - date.fromisoformat(dates[i])).days > MAX_BASE_AGE_DAYS:
+        return None
+    base = series[i][1]
+    return (series[j][1] / base - 1.0) * 100.0 if base else None
 
 
 def unusualness(move_pct, vol_pct, offset):

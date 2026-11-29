@@ -1,10 +1,11 @@
 import sys
 import unittest
+from datetime import date
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from backend import holdings  # noqa: E402
+from backend import holdings, metrics  # noqa: E402
 from tests.test_backend import make_series  # noqa: E402
 
 ISHARES = '''iShares MSCI Japan ETF
@@ -43,10 +44,54 @@ class HoldingsTest(unittest.TestCase):
             {"ticker": "B", "name": "B", "weight": 20.0, "yahoo_symbol": "B"},
             {"ticker": "C", "name": "C", "weight": 50.0, "yahoo_symbol": "NOPRICES"},
         ]
-        out = holdings.contributors(hs, {"A": shock, "B": calm}, "2023-06-01", 0)
+        out = holdings.contributors(hs, {"A": shock, "B": calm}, calm, "2023-06-01", 0)
         self.assertEqual([i["ticker"] for i in out], ["A", "B"])  # C has no prices: left out, not guessed
         self.assertAlmostEqual(out[0]["contribution"], 5.0 * out[0]["move"] / 100.0)
         self.assertLess(out[0]["move"], -9)
+
+    def test_company_on_holiday_has_no_event_day_move(self):
+        # The fund trades on the event day; the company's market is closed that day (a local holiday), so the
+        # company's next close is days later. It must not be shown as an event-day move.
+        etf = [("2025-04-01", 100.0), ("2025-04-02", 100.0), ("2025-04-03", 95.0), ("2025-04-04", 94.0),
+               ("2025-04-07", 90.0), ("2025-04-08", 89.0)]
+        closed = [("2025-04-01", 100.0), ("2025-04-02", 100.0), ("2025-04-07", 80.0), ("2025-04-08", 79.0)]
+        hs = [{"ticker": "A", "name": "A", "weight": 10.0, "yahoo_symbol": "A"}]
+        self.assertEqual(holdings.contributors(hs, {"A": closed}, etf, "2025-04-03", 0), [])
+        # Window 1 ends 2025-04-04, also a closure for the company.
+        self.assertEqual(holdings.contributors(hs, {"A": closed}, etf, "2025-04-03", 1), [])
+        # Once it has a close on the fund's end date the move runs from its last close on or before the base date.
+        out = holdings.contributors(hs, {"A": closed}, etf, "2025-04-07", 0)  # fund base 04-04, company base 04-02
+        self.assertAlmostEqual(out[0]["move"], -20.0)
+
+    def test_company_trading_on_a_day_the_fund_is_closed_uses_the_funds_dates(self):
+        # US holiday on 2025-07-04: the fund's event-day window is 07-03 to 07-07, the company traded in between.
+        etf = [("2025-07-02", 100.0), ("2025-07-03", 100.0), ("2025-07-07", 98.0)]
+        co = [("2025-07-02", 50.0), ("2025-07-03", 50.0), ("2025-07-04", 45.0), ("2025-07-07", 40.0)]
+        hs = [{"ticker": "A", "name": "A", "weight": 10.0, "yahoo_symbol": "A"}]
+        out = holdings.contributors(hs, {"A": co}, etf, "2025-07-04", 0)
+        self.assertAlmostEqual(out[0]["move"], -20.0)  # 07-03 close (50) to 07-07 close (40), same dates as the fund
+
+    def test_stale_company_base_is_rejected(self):
+        co = [("2025-01-01", 10.0), ("2025-02-10", 11.0)]
+        self.assertIsNone(metrics.move_between(co, "2025-02-09", "2025-02-10"))  # base close is 39 days old
+        self.assertAlmostEqual(metrics.move_between(co, "2025-01-05", "2025-02-10"), 10.0)
+
+    def test_long_window_may_use_a_close_a_few_days_earlier(self):
+        etf = [("2025-04-%02d" % d, 100.0) for d in range(1, 29) if date(2025, 4, d).weekday() < 5]
+        co = [(d, 100.0 if d <= "2025-04-02" else 90.0) for d, _ in etf if d != "2025-04-10"]  # closed on 04-10
+        hs = [{"ticker": "A", "name": "A", "weight": 10.0, "yahoo_symbol": "A"}]
+        base, ends = metrics.window_dates(etf, "2025-04-03")
+        self.assertEqual(ends[2], "2025-04-10")  # +1 week lands on the company's closed day
+        self.assertAlmostEqual(holdings.contributors(hs, {"A": co}, etf, "2025-04-03", 2)[0]["move"], -10.0)
+        self.assertIsNone(metrics.move_between(co, base, ends[2]))  # no slack: exact
+
+    def test_window_dates_matches_window_moves(self):
+        s = make_series()
+        base, ends = metrics.window_dates(s, "2023-06-01")
+        self.assertEqual(base, "2023-05-31")
+        self.assertEqual(ends[0], "2023-06-01")
+        self.assertAlmostEqual(metrics.move_between(s, base, ends[2]), metrics.window_moves(s, "2023-06-01")[2])
+        self.assertEqual(metrics.window_dates(s, "2020-01-01"), (None, [None] * 4))
 
 
 XLS = """<?xml version="1.0"?>

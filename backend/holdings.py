@@ -150,21 +150,27 @@ def gap_text(days):
     return "%.1f years" % (days / 365.25)
 
 
-def contributors(holdings, series_by_symbol, event_date, window, top=5):
+def contributors(holdings, series_by_symbol, etf_series, event_date, window, top=5):
     """Rank holdings by contribution = weight x company move, over one window.
 
     holdings: dicts with ticker, name, weight (percent), yahoo_symbol.
     window: index into metrics.WINDOW_OFFSETS.
     contribution is in percentage points of the ETF's move: weight% x move% / 100.
     Holdings without price history are left out (never guessed).
+    A company's move covers the same dates as the fund's window (`etf_series` sets them); a company that
+    did not trade on the last date of a short window (event day, +1 day), for example on a local holiday, is left
+    out of that window; for the week and month windows it may use its last close up to 5 days earlier.
     """
-    offset = (metrics.WINDOW_OFFSETS[window],)
+    base_date, end_dates = metrics.window_dates(etf_series, event_date)
+    end_date = end_dates[window]
+    long_window = metrics.WINDOW_OFFSETS[window] >= metrics.LONG_WINDOW_OFFSET
+    slack = metrics.LONG_WINDOW_END_SLACK_DAYS if long_window else 0
     items = []
     for h in holdings:
         series = series_by_symbol.get(h.get("yahoo_symbol") or "")
         if not series:
             continue
-        move = metrics.window_moves(series, event_date, offset)[0]
+        move = metrics.move_between(series, base_date, end_date, slack)
         if move is None:
             continue
         items.append({"ticker": h["ticker"], "name": h["name"], "weight": h["weight"],

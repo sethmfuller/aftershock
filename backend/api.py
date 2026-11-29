@@ -86,7 +86,9 @@ def _contributors(etf, event_date):
         return {"status": "unavailable", "items": [], "detail": "No holdings file loaded for %s." % etf}
     as_of, gap = holdings_mod.pick_report(list(reports), event_date)
     rows = reports[as_of]
-    per_window = [holdings_mod.contributors(rows, series, event_date, w) for w in range(len(metrics.WINDOW_OFFSETS))]
+    etf_series = next(s for code, _, e in COUNTRIES if e == etf for s in [_series()[code]])
+    per_window = [holdings_mod.contributors(rows, series, etf_series, event_date, w)
+                  for w in range(len(metrics.WINDOW_OFFSETS))]
     if not any(per_window):
         return {"status": "unavailable", "items": [], "detail": "Holdings are loaded for %s but company prices are not." % etf}
     return {
