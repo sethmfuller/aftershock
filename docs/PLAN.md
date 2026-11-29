@@ -18,7 +18,7 @@ Clarified decisions:
 - Metrics: window moves, unusualness vs normal volatility, event magnitude, daily traces.
 - Eight curated events with linked sources (verified by you on 2026-11-28).
 - FastAPI server (3 read-only endpoints) and SvelteKit app (list, map, tiles, country panel).
-- Holdings and contributions for all 23 countries from SEC Form N-PORT, every quarter kept (2024 Q1 to 2026 Q3, 253 reports), with company prices for the top 10 holdings of each report; each event uses the fund's latest report before it. India (2 of 10) and Saudi Arabia (0 of 10) have symbol gaps.
+- Holdings and contributions for all 23 countries from SEC Form N-PORT, every quarter kept (2019 Q4 to 2026 Q3, 623 reports; in Firestore), with company prices for the top 10 holdings of each report; each event uses the fund's latest report before it. India (2 of 10) and Saudi Arabia (0 of 10) have symbol gaps.
 - AI explanation pipeline with code checks. Built and tested with a fake client. Nothing generated yet.
 - 56 offline tests; svelte-check clean.
 - Static export, static-mode front end build and Firebase config (live at https://aftershock-8ada2.web.app).
