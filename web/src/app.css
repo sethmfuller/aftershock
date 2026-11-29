@@ -8,6 +8,11 @@
 html { -webkit-text-size-adjust: 100%; }
 html, body { margin: 0; background: var(--page); color: var(--text); font-family: Inter, system-ui, sans-serif; }
 button { font: inherit; cursor: pointer; border: 0; text-align: left; color: inherit; }
+::selection { background: var(--accent); color: #fff; }
+/* 1. Smooth state changes on every button, tile and card. */
+button, .seg { transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease; }
+.seg:not(:disabled):not([aria-pressed='true']):hover { border-color: var(--soft); color: var(--text); }
+.seg:not(:disabled):active { transform: scale(0.97); }
 button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .label { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; }
 .empty { padding: 10px 12px; border: 1px dashed var(--outline); border-radius: 4px; font-size: 13px; line-height: 1.5; color: var(--soft); }
@@ -22,6 +27,7 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 
 /* Touch devices: larger tap targets, no sticky hover, no double-tap delay. */
 button, a { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+@media (prefers-reduced-motion: reduce) { button, .seg { transition: none; } }
 @media (pointer: coarse) {
   .seg { min-height: 44px; padding: 10px 14px; }
 }

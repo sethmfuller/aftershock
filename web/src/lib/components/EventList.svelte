@@ -24,8 +24,8 @@
     {/each}
   </div>
   <div class="list">
-    {#each shown as e (e.id)}
-      <button class="card" class:on={e.id === selected} aria-pressed={e.id === selected} onclick={() => onpick(e.id)}>
+    {#each shown as e, n (e.id)}
+      <button class="card" style:--n={n} class:on={e.id === selected} aria-pressed={e.id === selected} onclick={() => onpick(e.id)}>
         <span class="meta"><span>{longDate(e.date)}</span><span>{e.cat}</span></span>
         <span class="row">
           <span class="title">{e.title}</span>
@@ -49,7 +49,7 @@
 </aside>
 
 <style>
-  .panel { flex: 0 1 270px; min-width: 0; background: var(--panel); border-radius: 4px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .panel { flex: 0 1 270px; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
   @media (min-width: 1000px) {
     .panel { min-height: 0; overflow: hidden; }
     .panel > :global(*) { flex-shrink: 0; }
@@ -58,12 +58,17 @@
   @media (max-width: 999px) { .panel { padding: 12px; } .card { padding: 14px; } }
   .search { font: inherit; font-size: 14px; color: var(--text); background: var(--page); border: 1px solid var(--outline); border-radius: 4px; padding: 9px 10px; min-height: 40px; box-sizing: border-box; width: 100%; }
   .search::placeholder { color: var(--muted); }
-  .search:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+  .search { transition: border-color 0.18s ease, box-shadow 0.18s ease; }
+  .search:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3); }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chips .seg { padding: 6px 10px; min-height: 32px; }
   .list { display: flex; flex-direction: column; gap: 8px; }
   .card { display: block; width: 100%; padding: 12px; border-radius: 4px; box-sizing: border-box; background: var(--page); border: 1px solid transparent; }
-  .card.on { background: #383b42; border-color: var(--accent); }
+  .card { position: relative; animation: rise 0.35s ease-out both; animation-delay: calc(min(var(--n, 0), 12) * 30ms); }
+  .card:hover { background: #24262b; border-color: var(--outline); transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25); }
+  .card.on, .card.on:hover { background: #383b42; border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent), 0 0 0 1px rgba(59, 130, 246, 0.25); }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .card { animation: none; } .card:hover { transform: none; } }
   .meta { display: flex; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
   .row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-top: 6px; }
   .title { font-family: var(--serif); font-size: 18px; font-weight: 600; line-height: 1.25; }

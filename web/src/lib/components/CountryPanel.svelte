@@ -143,7 +143,7 @@
 </aside>
 
 <style>
-  .panel { flex: 0 1 310px; min-width: 0; background: var(--panel); border-radius: 4px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .panel { flex: 0 1 310px; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
   @media (min-width: 1000px) {
     .panel { overflow-y: auto; min-height: 0; }
     .panel > :global(*) { flex-shrink: 0; }
@@ -154,13 +154,13 @@
   .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
   h2 { margin: 0 0 4px; font-weight: 800; font-size: 28px; letter-spacing: -0.03em; line-height: 1.1; }
   .move { font-family: var(--mono); font-weight: 500; font-size: 22px; }
-  .box { background: var(--page); border-radius: 4px; padding: 12px; }
+  .box { background: var(--page); border: 1px solid var(--line); border-radius: 6px; padding: 12px; }
   .rowb { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   .mono { font-family: var(--mono); font-size: 12px; }
   .zbig { margin-top: 6px; font-weight: 800; font-size: 30px; letter-spacing: -0.03em; }
   .zbig small { font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
   .gauge { position: relative; height: 8px; margin-top: 10px; background: var(--tile); border-radius: 2px; }
-  .needle { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -1px; border-radius: 1px; }
+  .needle { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -1px; border-radius: 1px; transition: left 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.3s ease; }
   .ticks { display: flex; justify-content: space-between; margin-top: 4px; font-family: var(--mono); font-size: 10px; color: var(--muted); }
   .small { margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
   .bar .small { margin: 0; font-size: 11px; }

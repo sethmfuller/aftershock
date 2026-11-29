@@ -31,9 +31,12 @@
 </div>
 
 <style>
-  .wrap { background: var(--page); border-radius: 4px; padding: 10px; overflow-x: auto; }
+  .wrap { background: var(--page); border: 1px solid var(--line); border-radius: 6px; padding: 12px; overflow-x: auto; }
   @media (max-width: 700px) { .grid { min-width: 560px; } .val { font-size: 10px; } }
   .grid { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 4px; }
+  .tile { transition: background-color 0.35s ease, color 0.35s ease, transform 0.15s ease, filter 0.15s ease; }
+  .tile:hover { transform: scale(1.12); filter: brightness(1.15); position: relative; z-index: 1; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45); }
+  @media (prefers-reduced-motion: reduce) { .tile, .tile:hover { transition: none; transform: none; } }
   .tile { aspect-ratio: 1 / 1.3; border-radius: 3px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0; text-align: center; }
   .code { font-family: var(--mono); font-weight: 600; font-size: 12px; }
   .val { font-family: var(--mono); font-size: 9px; }

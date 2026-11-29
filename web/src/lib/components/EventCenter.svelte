@@ -128,7 +128,7 @@
 </section>
 
 <style>
-  .panel { flex: 999 1 480px; min-width: 0; background: var(--panel); border-radius: 4px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .panel { flex: 999 1 480px; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
   @media (min-width: 1000px) {
     .panel { overflow-y: auto; min-height: 0; }
     .panel > :global(*) { flex-shrink: 0; }
