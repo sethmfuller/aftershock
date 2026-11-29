@@ -155,11 +155,11 @@
   select:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3); }
   .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
   h2 { margin: 0 0 4px; font-weight: 800; font-size: 28px; letter-spacing: -0.03em; line-height: 1.1; }
-  .move { text-shadow: 0 0 18px currentColor; font-family: var(--mono); font-weight: 500; font-size: 22px; }
+  .move { font-family: var(--mono); font-weight: 500; font-size: 22px; }
   .box { background: var(--page); border: 1px solid var(--line); border-radius: 6px; padding: 12px; }
   .rowb { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   .mono { font-family: var(--mono); font-size: 12px; }
-  .zbig { text-shadow: 0 0 22px currentColor; margin-top: 6px; font-weight: 800; font-size: 30px; letter-spacing: -0.03em; }
+  .zbig { margin-top: 6px; font-weight: 800; font-size: 30px; letter-spacing: -0.03em; }
   .zbig small { font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
   .gauge { position: relative; height: 8px; margin-top: 10px; background: linear-gradient(90deg, rgba(111, 168, 255, 0.18), var(--tile) 25%, var(--tile) 50%, rgba(255, 107, 116, 0.28)); border-radius: 4px; }
   .needle { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -1px; border-radius: 1px; box-shadow: 0 0 8px rgba(255, 255, 255, 0.35); transition: left 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.3s ease; }

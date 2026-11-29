@@ -214,7 +214,7 @@
   .brand { display: flex; align-items: center; gap: 12px; }
   h1 { margin: 0; font-weight: 800; font-size: 26px; letter-spacing: -0.03em; line-height: 1; text-transform: uppercase; }
   .shake span { display: inline-block; animation: tremor 0.9s ease-out both; animation-delay: calc(0.25s + var(--i) * 0.04s); }
-  .earth { text-shadow: 0 0 14px rgba(59, 130, 246, 0.5); color: #3B82F6; font-weight: 500; letter-spacing: -0.02em; }
+  .earth { color: #3B82F6; font-weight: 500; letter-spacing: -0.02em; }
   .seismo polyline { stroke-dasharray: 1; stroke-dashoffset: 1; animation: trace 1.1s ease-out 0.1s forwards; }
   .brand:hover .seismo polyline { animation: trace 0.8s ease-out forwards; }
   .brand:hover .shake span { animation: tremor 0.7s ease-out both; animation-delay: calc(var(--i) * 0.03s); }
