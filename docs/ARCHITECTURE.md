@@ -68,7 +68,7 @@ Two principles shape everything:
 | Price ingest | `scripts/fetch_history.py`, `backend/providers.py` | Downloads daily OHLC and adjusted close for the 23 country ETFs and the 18 currency pairs into the store (the Firestore copy keeps only the adjusted close). Re-runnable; fetches only what is new. |
 | Store | `backend/db.py`, `backend/firestore_store.py`, `data/aftershock.db` | Prices, holdings, cached explanations, fetch log. SQLite locally (tests, offline work); Firestore as the cloud copy that CI uses. |
 | Metrics | `backend/metrics.py` | Pure functions: window moves, normal volatility, unusualness, event magnitude, daily traces. No I/O. |
-| Curated content | `backend/events.py` | The eleven events, their notes and their linked sources. Code, not database, so it is reviewed in version control. |
+| Curated content | `backend/events.py` | The thirteen events, their notes and their linked sources. Code, not database, so it is reviewed in version control. |
 | Holdings and attribution | `backend/nport.py`, `backend/figi.py`, `scripts/import_nport.py`, `backend/holdings.py` | Reads SEC N-PORT holdings, maps ISINs to Yahoo symbols through OpenFIGI, computes contribution = weight x company move, with the move taken over the same dates as the fund's window. `holdings.py` also holds the older iShares-file parser (private use only). |
 | Explanations | `backend/explain.py`, `scripts/generate_explanations.py` | Builds an evidence packet, calls the model once per country and event, validates the answer, caches it. |
 | API | `backend/api.py` | FastAPI read-only JSON endpoints; computes per-event results once and caches them. |
@@ -144,7 +144,7 @@ The API uses in-process `lru_cache` for computed events, price series and holdin
 - **Currency.** Currency pairs come from the same Yahoo endpoint as the ETFs and are daily closes at midnight London time, so they do not line up exactly with the ETF's US close; the country response carries them separately and the explanations do not use them.
 - **Licensing.** Holdings come from SEC Form N-PORT, which the SEC allows to be copied and redistributed with citation. The iShares files are for personal use only and are never published. Yahoo's endpoint is unofficial and free data tiers are non-commercial; the owner accepted that risk on 2026-11-28. OpenFIGI's ticker field is not clearly covered by its terms; it is used to build price symbols and is not shown.
 - **Coverage.** Holdings are loaded for all 23 funds (SPY's United States uses the iShares Core S&P 500 ETF), top 10 holdings each get prices; India (2 of 10) and Saudi Arabia (0 of 10) have symbol gaps. N-PORT is quarterly; each event uses the fund's latest report dated before it (see DESIGN.md section 6). Explanations: no API key, so 27 were written by Claude Code in a session and are loaded from `data/explanations_claude_code.json` on each deploy; the API-generated path is untested.
-- **Events.** Eleven events; dates, notes and source links verified by the owner (e1 to e8 on 2026-11-28, e9 to e11 on 2026-11-29). Any new source is marked unchecked until a person verifies it.
+- **Events.** Thirteen events; dates, notes and source links verified by the owner (e1 to e8 on 2026-11-28, e9 to e11 on 2026-11-29). e12 and e13 (added 2026-11-29 by Claude from news searches) are not yet verified: their sources are marked unchecked and the UI shows "not yet checked". Any new source is marked unchecked until a person verifies it.
 
 ## 9. Testing and quality gates
 

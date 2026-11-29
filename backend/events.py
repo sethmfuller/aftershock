@@ -1,7 +1,7 @@
 """Curated events. Dates are the first trading day the market could react (US calendar).
 
 The owner verified e1 to e8 (dates, notes) and their sources on 2026-11-28, and e9 to e11
-(added 2026-11-29) on 2026-11-29.
+(added 2026-11-29) on 2026-11-29. e12 and e13 (added 2026-11-29) are not yet verified.
 """
 def src(outlet, title, url, date=None, checked=False):
     """A linked source for an event. `checked` is True only once a person has opened the link
@@ -69,6 +69,17 @@ SOURCES = {
         src("Fortune", "China's new edtech restrictions prove its regulatory crackdown has few limits", "https://fortune.com/2021/07/27/china-edtech-regulatory-crackdown-limits-investor-stocks-plunge/", "2021-07-27", checked=True),
         src("Daily Maverick", "China crackdown makes Hong Kong index world's biggest tech loser", "https://www.dailymaverick.co.za/article/2021-07-26-china-crackdown-makes-hong-kong-index-worlds-biggest-tech-loser.md", "2021-07-26", checked=True),
     ],
+    # e12 and e13 were added 2026-11-29 by Claude from news searches. The owner has NOT verified their
+    # dates, notes or links yet (checked stays False, so the UI shows "not yet checked").
+    "e12": [
+        src("CNN", "Stock markets plunge as massive tech sell-off wipes $2.5 trillion", "https://www.cnn.com/2026/11/05/investing/tech-heavy-nasdaq-plunges", "2026-11-05"),
+        src("CNBC", "Nasdaq rebounds 1% following worst session in 18 months as traders snap up tech shares: Live updates", "https://www.cnbc.com/2026/11/05/stock-market-today-live-updates.html", "2026-11-06"),
+    ],
+    "e13": [
+        src("Yahoo Finance (Reuters)", "The snowballing selloff in global markets", "https://sg.finance.yahoo.com/news/snowballing-selloff-global-markets-151205233.html"),
+        src("Taipei Times", "TAIEX plunges amid AI concerns, suspected government intervention", "https://www.taipeitimes.com/News/biz/archives/2026/11/18/2003867918", "2026-11-18"),
+        src("CNBC", "Global stocks rally as investors shrug off U.S. tariffs and AI jitters to 'fish for bargains'", "https://www.cnbc.com/2026/11/26/stock-markets-today-.html", "2026-11-26"),
+    ],
 }
 
 EVENTS = [
@@ -80,6 +91,10 @@ EVENTS = [
      "note": "Taiwan and Korea show the most unusual moves on the day; Japan's US-listed ETF had already fallen on Jul 31 to Aug 2."},
     {"id": "e2", "date": "2025-04-03", "cat": "Policy",  "title": "US announces sweeping tariffs",
      "note": "Announced after the US close on 2025-04-02; the first trading reaction is 2025-04-03."},
+    {"id": "e13", "date": "2026-11-20", "cat": "Markets", "title": "AI sell-off deepens: Taiwan and the US fall sharply",
+     "note": "Reuters-reported coverage describes a 17% weekly plunge in Taiwan's market and nearly $9 trillion off world stocks since August. Few articles cover this exact day. On 2026-11-20 the US fund (SPY) fell about 3.6% and Taiwan's (EWT) about 10.9%; both rose on 2026-11-23, the day Nvidia reinstated Jensen Huang (e8). The country figures show how markets moved, not why."},
+    {"id": "e12", "date": "2026-11-05", "cat": "Markets", "title": "Tech sell-off wipes $2.5 trillion off stocks",
+     "note": "CNN put the one-day loss at $2.5 trillion; CNBC called it the Nasdaq's worst session in 18 months and linked it to worries about data center construction. The Nasdaq rebounded on 2026-11-06. The country figures show how markets moved, not why."},
     {"id": "e8", "date": "2026-11-23", "cat": "Markets", "title": "Nvidia reinstates Jensen Huang as CEO",
      "note": "Huang resigned on 2026-11-12; the board reinstated him on 2026-11-23. Nvidia's own shares rose about 31% that day. This was a rebound: on 2026-11-20 the US fund (SPY) had fallen about 3.6% and Taiwan's (EWT) about 10.9%, so part of the 11-23 rise retraces that fall. The country figures show how markets moved, not why."},
     {"id": "e7", "date": "2026-11-19", "cat": "Markets", "title": "Anthropic shares begin trading on Nasdaq",
