@@ -272,6 +272,7 @@
   }
   @media (min-width: 1000px) { .pane, .pane.active { display: contents; } }
   .help { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; min-height: 0; padding: 0; text-align: center; line-height: 1; font-weight: 800; font-size: 14px; }
+  .tag::before { content: ''; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 6px var(--accent); vertical-align: 1px; }
   .tag { padding: 6px 12px; border: 1px solid var(--outline); border-radius: 999px; background: rgba(255, 255, 255, 0.03); font-family: var(--mono); font-size: 11px; color: var(--soft); }
   .cols { display: flex; flex-wrap: wrap; gap: 12px; align-items: stretch; }
   @media (min-width: 1000px) {

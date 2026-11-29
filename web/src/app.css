@@ -14,6 +14,8 @@ button { font: inherit; cursor: pointer; border: 0; text-align: left; color: inh
 /* 1. Smooth state changes on every button, tile and card. */
 button, .seg { transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease; }
 .seg:not(:disabled):not([aria-pressed='true']):hover { border-color: var(--soft); color: var(--text); }
+.seg.share:hover, .seg.help:hover { border-color: var(--accent); }
+.seg.help[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 0 12px rgba(59, 130, 246, 0.45); }
 .seg:not(:disabled):active { transform: scale(0.97); }
 button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .label { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; }
@@ -22,7 +24,7 @@ button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .seg[aria-pressed='true'] { background: var(--text); color: var(--page); border-color: var(--text); }
 .seg.blue[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 12px rgba(59, 130, 246, 0.45); }
 .seg[aria-pressed='true']:not(.blue) { box-shadow: 0 1px 6px rgba(0, 0, 0, 0.35); }
-.seg:disabled { opacity: 0.4; cursor: not-allowed; }
+.seg:disabled { opacity: 0.4; cursor: not-allowed; border-style: dashed; }
 
 a { text-underline-offset: 3px; text-decoration-thickness: 1px; transition: color 0.18s ease; }
 a:hover { text-decoration-thickness: 2px; }

@@ -143,7 +143,7 @@
 </aside>
 
 <style>
-  .panel { flex: 0 1 310px; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .panel { flex: 0 1 310px; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); padding: 20px; display: flex; flex-direction: column; gap: 16px; }
   @media (min-width: 1000px) {
     .panel { overflow-y: auto; min-height: 0; }
     .panel > :global(*) { flex-shrink: 0; }
