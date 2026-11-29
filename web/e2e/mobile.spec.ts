@@ -6,7 +6,7 @@ const current = (page: Page) => tabs(page).locator('[aria-current=page]');
 // Playwright has no swipe call, so send real touch events through the browser.
 async function swipe(page: Page, from: [number, number], to: [number, number]) {
   const cdp = await page.context().newCDPSession(page);
-  const send = (type: string, p: [number, number] | null) =>
+  const send = (type: 'touchStart' | 'touchMove' | 'touchEnd', p: [number, number] | null) =>
     cdp.send('Input.dispatchTouchEvent', { type, touchPoints: p ? [{ x: p[0], y: p[1] }] : [] });
   await send('touchStart', from);
   for (let i = 1; i <= 6; i++) await send('touchMove', [from[0] + ((to[0] - from[0]) * i) / 6, from[1] + ((to[1] - from[1]) * i) / 6]);

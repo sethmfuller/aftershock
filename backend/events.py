@@ -1,6 +1,7 @@
 """Curated events. Dates are the first trading day the market could react (US calendar).
 
-The owner verified all eight events (dates, notes) and their sources on 2026-11-28.
+The owner verified e1 to e8 (dates, notes) and their sources on 2026-11-28. e9 to e11 were added
+on 2026-11-29 and are not yet verified.
 """
 def src(outlet, title, url, date=None, checked=False):
     """A linked source for an event. `checked` is True only once a person has opened the link
@@ -52,6 +53,23 @@ SOURCES = {
         src("PBS NewsHour", "Nvidia board unanimously reinstates Jensen Huang as CEO and chairman", "https://www.pbs.org/newshour/nation/nvidia-board-unanimously-reinstates-jensen-huang-as-ceo-and-chairman", checked=True),
         src("CBS News", "Nvidia reinstates Jensen Huang as CEO", "https://www.cbsnews.com/news/nvidia-reinstates-jensen-huang-ceo/", checked=True),
     ],
+    # e9 to e11 were added 2026-11-29 from web search results. The links have not been opened
+    # by a person yet, so they stay unchecked (the UI says "not yet checked").
+    "e9": [
+        src("Times of Israel", "Tel Aviv shares plunge amid fears of prolonged war", "https://www.timesofisrael.com/tel-aviv-shares-plunge-amid-fears-of-prolonged-war/"),
+        src("Bloomberg", "Stocks sink across Mideast as Israel goes to war with Hamas", "https://www.bloomberg.com/news/articles/2023-10-08/mideast-stocks-drop-as-israel-declares-war-after-hamas-attack", "2023-10-08"),
+        src("Globes", "Tel Aviv stocks fall steeply after delayed opening", "https://en.globes.co.il/en/article-1001459607"),
+    ],
+    "e10": [
+        src("Invezz", "Turkey's markets plunge on the arrest of Erdogan's rival Ekrem Imamoglu, lira hits record low", "https://invezz.com/news/2025/03/19/turkeys-markets-plunge-on-the-arrest-of-erdogans-rival-ekrem-imamoglu-lira-hits-record-low/", "2025-03-19"),
+        src("RTHK", "Turkish markets hit by arrest of Erdogan's rival", "https://news.rthk.hk/rthk/en/component/k2/1796448-20250319.htm", "2025-03-19"),
+        src("AGBI", "Istanbul mayor Imamoglu arrest, Turkey markets crash", "https://agbi.com/markets/2025/03/istanbul-mayor-imamoglu-arrest-turkey-markets-crash"),
+    ],
+    "e11": [
+        src("Al Jazeera", "Beijing crackdown sparks record slide in US-listed China stocks", "https://www.aljazeera.com/economy/2021/7/27/beijing-crackdown-sparks-record-slide-in-us-listed-china-stocks", "2021-07-27"),
+        src("Fortune", "China's new edtech restrictions prove its regulatory crackdown has few limits", "https://fortune.com/2021/07/27/china-edtech-regulatory-crackdown-limits-investor-stocks-plunge/", "2021-07-27"),
+        src("Daily Maverick", "China crackdown makes Hong Kong index world's biggest tech loser", "https://www.dailymaverick.co.za/article/2021-07-26-china-crackdown-makes-hong-kong-index-worlds-biggest-tech-loser.md", "2021-07-26"),
+    ],
 }
 
 EVENTS = [
@@ -67,6 +85,12 @@ EVENTS = [
      "note": "Huang resigned on 2026-11-12; the board reinstated him on 2026-11-23. Nvidia's own shares rose about 31% that day. The country figures show how markets moved, not why."},
     {"id": "e7", "date": "2026-11-19", "cat": "Markets", "title": "Anthropic shares begin trading on Nasdaq",
      "note": "Priced on 2026-11-18; first trade on 2026-11-19 under the ticker ANT. The numbers show how markets moved around that day; they do not show that the listing caused the moves."},
+    {"id": "e11", "date": "2021-07-26", "cat": "Policy", "title": "China's tutoring crackdown hits its stocks",
+     "note": "Beijing banned for-profit tutoring on the weekend of 2021-07-24; the first trading reaction is Monday 2021-07-26. A leaked memo had already hit stocks on Friday 2021-07-23."},
+    {"id": "e9", "date": "2023-10-09", "cat": "Shocks", "title": "Hamas attacks Israel",
+     "note": "The attack was on Saturday 2023-10-07. Tel Aviv traded on Sunday 2023-10-08; Israel's US-listed ETF first trades on Monday 2023-10-09."},
+    {"id": "e10", "date": "2025-03-19", "cat": "Policy", "title": "Turkey detains Istanbul's mayor",
+     "note": "Ekrem Imamoglu, Erdogan's main rival, was detained on the morning of 2025-03-19; Turkish stocks and the lira fell the same day."},
 ]
 # Note: the tariffs were announced after the close on 2025-04-02, so the first
 # trading reaction is 2025-04-03. The mock used the announcement date; the real
