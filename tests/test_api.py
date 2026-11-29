@@ -90,7 +90,7 @@ class ApiTest(unittest.TestCase):
         out = Path(tempfile.mkdtemp()) / "data"
         n_events, n_countries = export_static.export(out)
         self.assertEqual(n_events, len(EVENTS))
-        self.assertEqual(n_countries, 8 * 23)
+        self.assertEqual(n_countries, len(EVENTS) * 23)
         read = lambda *p: json.loads(out.joinpath(*p).read_text())
         self.assertEqual(read("events.json"), self.client.get("/api/events").json())
         self.assertEqual(read("events", "e1.json"), self.client.get("/api/events/e1").json())
