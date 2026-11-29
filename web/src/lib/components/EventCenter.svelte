@@ -134,17 +134,18 @@
     .panel > :global(*) { flex-shrink: 0; }
   }
   .head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
-  .badge { padding: 3px 8px; border-radius: 4px; font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; color: #fff; }
+  .badge { padding: 3px 9px; border-radius: 999px; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35); font-family: var(--mono); font-size: 11px; letter-spacing: 0.06em; color: #fff; }
   h2 { margin: 4px 0 0; font-family: var(--serif); font-weight: 600; font-size: 36px; line-height: 1.08; letter-spacing: -0.01em; }
   .note { margin: 8px 0 0; font-size: 15px; line-height: 1.55; color: #d5d8de; max-width: 640px; }
   .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-  .kpi { background: var(--page); border-radius: 4px; padding: 12px 14px; }
+  .kpi { background: var(--page); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; transition: border-color 0.18s ease, transform 0.18s ease; }
+  .kpi:hover { border-color: var(--outline); transform: translateY(-1px); }
   .big { margin-top: 6px; font-weight: 700; font-size: 28px; letter-spacing: -0.02em; }
   .big small { font-size: 13px; font-weight: 500; color: var(--muted); letter-spacing: 0; }
   .nowrap { white-space: nowrap; font-size: 24px; }
   .big.na { color: var(--muted); }
   .mono { font-family: var(--mono); font-size: 13px; font-weight: 500; }
-  .trace { background: var(--page); border-radius: 4px; padding: 10px 12px 8px; }
+  .trace { background: var(--page); border: 1px solid var(--line); border-radius: 6px; padding: 10px 12px 8px; }
   .tracehead { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 4px; text-transform: none; }
   .tracehead span:first-child { text-transform: uppercase; }
   .plot { position: relative; height: 102px; }
@@ -158,7 +159,7 @@
   .right { margin-left: auto; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
   .gap { margin-left: 10px; }
   .legend { display: flex; align-items: center; gap: 6px; font-size: 11px; color: var(--muted); }
-  .legend i { width: 14px; height: 12px; border-radius: 2px; display: inline-block; }
+  .legend i { width: 14px; height: 12px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08); display: inline-block; }
   .legnote { margin-left: 12px; font-family: Inter, sans-serif; }
   @media (max-width: 700px) {
     /* Phones: the map and its controls come straight after the headline. */

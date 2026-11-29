@@ -57,6 +57,8 @@
     position: fixed; z-index: 50; box-sizing: border-box; padding: 8px 10px; border-radius: 4px;
     background: #14161a; border: 1px solid var(--outline); color: var(--text);
     font: 400 12px/1.5 Inter, sans-serif; letter-spacing: 0; text-transform: none; pointer-events: none;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); animation: fadein 0.14s ease-out;
   }
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+  @media (prefers-reduced-motion: reduce) { .pop { animation: none; } }
 </style>
