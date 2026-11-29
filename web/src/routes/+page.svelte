@@ -236,7 +236,8 @@
   .retry { margin-left: 8px; }
   .share { min-height: 36px; padding: 6px 12px; text-align: center; }
   .skeleton { display: grid; gap: 12px; grid-template-columns: 1fr; }
-  .sk { background: var(--panel); border-radius: 4px; animation: pulse 1.4s ease-in-out infinite; }
+  .sk { background: linear-gradient(100deg, var(--panel) 30%, #33363c 50%, var(--panel) 70%) 0 0 / 300% 100%; border: 1px solid var(--line); border-radius: 6px; animation: shimmer 1.6s linear infinite; }
+  @keyframes shimmer { from { background-position: 100% 0; } to { background-position: 0 0; } }
   .sk.a { height: 120px; } .sk.b { height: 260px; } .sk.c { height: 160px; }
   @keyframes pulse { 50% { opacity: 0.5; } }
   @media (prefers-reduced-motion: reduce) { .sk { animation: none; } }
@@ -267,7 +268,7 @@
       padding-bottom: env(safe-area-inset-bottom); background: rgba(23, 25, 28, 0.94); backdrop-filter: blur(10px); border-top: 1px solid var(--line);
     }
     .tabs button { min-height: 56px; text-align: center; background: transparent; color: var(--muted); font-family: var(--mono); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; border-top: 2px solid transparent; }
-    .tabs button[aria-current='page'] { color: var(--text); border-top-color: var(--accent); }
+    .tabs button[aria-current='page'] { color: var(--text); border-top-color: var(--accent); background: linear-gradient(180deg, rgba(59, 130, 246, 0.14), transparent); }
   }
   @media (min-width: 1000px) { .pane, .pane.active { display: contents; } }
   .help { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; min-height: 0; padding: 0; text-align: center; line-height: 1; font-weight: 800; font-size: 14px; }

@@ -5,7 +5,9 @@
   --mono: 'JetBrains Mono', ui-monospace, monospace;
   --serif: Newsreader, Georgia, serif;
 }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; color-scheme: dark; accent-color: var(--accent); scroll-behavior: smooth; }
+body { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 html, body { margin: 0; background: var(--page) radial-gradient(ellipse 80% 40% at 50% -10%, rgba(59, 130, 246, 0.10), transparent 70%) no-repeat; color: var(--text); font-family: Inter, system-ui, sans-serif; }
 button { font: inherit; cursor: pointer; border: 0; text-align: left; color: inherit; }
 ::selection { background: var(--accent); color: #fff; }
@@ -15,11 +17,15 @@ button, .seg { transition: background-color 0.18s ease, border-color 0.18s ease,
 .seg:not(:disabled):active { transform: scale(0.97); }
 button:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
 .label { font-family: var(--mono); font-size: 11px; letter-spacing: 0.08em; color: var(--muted); text-transform: uppercase; }
-.empty { padding: 10px 12px; border: 1px dashed var(--outline); border-radius: 4px; font-size: 13px; line-height: 1.5; color: var(--soft); }
+.empty { padding: 12px 14px; border: 1px dashed var(--outline); border-radius: 6px; background: rgba(255, 255, 255, 0.025); font-size: 13px; line-height: 1.5; color: var(--soft); }
 .seg { padding: 8px 14px; border-radius: 4px; font-family: var(--mono); font-size: 12px; min-height: 36px; background: var(--page); color: var(--soft); border: 1px solid var(--outline); }
 .seg[aria-pressed='true'] { background: var(--text); color: var(--page); border-color: var(--text); }
-.seg.blue[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); }
+.seg.blue[aria-pressed='true'] { background: var(--accent); border-color: var(--accent); box-shadow: 0 0 12px rgba(59, 130, 246, 0.45); }
+.seg[aria-pressed='true']:not(.blue) { box-shadow: 0 1px 6px rgba(0, 0, 0, 0.35); }
 .seg:disabled { opacity: 0.4; cursor: not-allowed; }
+
+a { text-underline-offset: 3px; text-decoration-thickness: 1px; transition: color 0.18s ease; }
+a:hover { text-decoration-thickness: 2px; }
 
 /* Scrollbars are hidden everywhere; scrolling still works. */
 * { scrollbar-width: none; }
