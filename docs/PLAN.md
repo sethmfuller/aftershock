@@ -19,8 +19,8 @@ Clarified decisions:
 - Eleven curated events with linked sources (e1 to e8 verified by you on 2026-11-28; e9 to e11, added 2026-11-29, verified by you the same day).
 - FastAPI server (3 read-only endpoints) and SvelteKit app (list, map, tiles, country panel).
 - Holdings and contributions for all 23 countries from SEC Form N-PORT, every quarter kept (2019 Q4 to 2026 Q3, 623 reports; in Firestore), with company prices for the top 10 holdings of each report; each event uses the fund's latest report before it. India (2 of 10) and Saudi Arabia (0 of 10) have symbol gaps.
-- AI explanation pipeline with code checks. Built and tested with a fake client. Nothing generated yet.
-- 68 offline tests; svelte-check clean.
+- AI explanation pipeline with code checks. Built and tested with a fake client. No API key, so on 2026-11-29 27 answers were written by Claude Code in a session and stored through `--from-file`, with the same checks, after an audit that cut 40 drafts to 27 (see DESIGN.md section 7); the source is `data/explanations_claude_code.json` and the deploy workflow loads that file into Firestore on every run, so they reach the site when the pull request is merged. The same piece of work fixed company moves across holiday gaps (contributors now use the fund's dates; details in DESIGN.md section 6).
+- 76 offline tests; svelte-check clean.
 - Static export, static-mode front end build and Firebase config (live at <https://aftershock-8ada2.web.app>).
 - Firestore store, migration script and GitHub Actions workflow (verified end to end; live).
 
@@ -136,6 +136,7 @@ Not tied to a stage; pick up when convenient.
 - The original brief aimed for 15 to 20 curated events (there are 8; stage 3 adds more over time) and for currency history alongside the ETFs (not downloaded).
 - The "pts" label wraps in the narrow contributors list.
 - SvelteKit 3 warns that the `alias` option in `vite.config.ts` is deprecated. Moving to package.json subpath imports (`#lib/...`) means renaming every `$lib` import.
+- Event e8 (2026-11-23) is the rebound after a sharp fall (SPY about -3.6% on 11-20, EWT about -10.9%), so its moves are partly a retracement; the event note does not say so.
 - Refusal fallbacks for the explanation model are off. Current API guidance is to turn them on for Opus 5.5; they cost something only when a request is refused. Your call.
 
 ## Open risks

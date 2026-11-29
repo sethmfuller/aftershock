@@ -210,7 +210,7 @@ When holdings and company prices exist for the country's fund (all 23 funds have
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `status` | `"ok"` | |
-| `by_window` | array of 4 arrays | For each window (same order as `moves`), up to five companies ranked by absolute contribution. |
+| `by_window` | array of 4 arrays | For each window (same order as `moves`), up to five companies ranked by absolute contribution. A company's move covers the same dates as the fund's window; a company that did not trade on the last date of the event-day or +1 day window (a local holiday) is left out of it, so a list can be empty. |
 | `as_of` | string or null | Report date of the N-PORT filing whose weights were used (YYYY-MM-DD): the fund's latest stored report dated on or before the event, or the earliest stored report if every one is later. |
 | `source` | string | Citation, for example "SEC Form N-PORT, iShares MSCI Japan ETF, filed 2026-07-27 (accession 0001004726-26-006437)". |
 | `covered_weight` | number | Percent of the fund's weight that has price data (about 8 to 74%, because only the top 10 holdings are priced and some symbols are missing). |

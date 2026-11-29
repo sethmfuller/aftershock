@@ -1,0 +1,265 @@
+[
+ {
+  "event": "e1",
+  "country": "AU",
+  "label": "possible cause",
+  "cited_sources": [
+   0,
+   3
+  ],
+  "text": "Australia's fund (EWA) fell 3.4% on the event day, 3.2 times its typical daily swing of 1.06%. Commonwealth Bank (10.9% of the fund) fell 5.7% and was the largest listed drag at 0.62 points, followed by National Australia Bank, which fell 4.6%. Cited titles point to a global sell-off linked to the yen carry trade, which is consistent with the move, but none of them names Australia."
+ },
+ {
+  "event": "e1",
+  "country": "CH",
+  "label": "possible cause",
+  "cited_sources": [
+   0,
+   3
+  ],
+  "text": "Switzerland's fund (EWL) fell 2.4% on the event day, 3.1 times its typical daily swing of 0.78%. Novartis (12.5% of the fund) fell 3.3% and Nestle fell 2.4%, the two largest listed drags at 0.41 and 0.40 points. Cited titles point to a global sell-off linked to the yen carry trade, which is consistent with the move, but none of them names Switzerland."
+ },
+ {
+  "event": "e1",
+  "country": "GB",
+  "label": "possible cause",
+  "cited_sources": [
+   0,
+   3
+  ],
+  "text": "The UK's fund (EWU) fell 2.8% on the event day, 3.7 times its typical daily swing of 0.75%. Shell (8.9% of the fund) fell 3.0% and BP fell 3.1%, the two largest listed drags at 0.27 and 0.13 points. Cited titles point to a global sell-off linked to the yen carry trade, which is consistent with the move, but none of them names the UK. Company moves use home-exchange closes, so contributions may not add up to the ETF's move."
+ },
+ {
+  "event": "e1",
+  "country": "ID",
+  "label": "possible cause",
+  "cited_sources": [
+   0,
+   3
+  ],
+  "text": "Indonesia's fund (EIDO) fell 3.65% on the event day, 3.6 times its typical daily swing of 1.01%. Bank Central Asia (21.3% of the fund) fell 3.2% and Bank Rakyat fell 3.8%, the two largest listed drags at 0.68 and 0.46 points. Cited titles point to a global sell-off linked to the yen carry trade, which is consistent with the move, but none of them names Indonesia."
+ },
+ {
+  "event": "e1",
+  "country": "JP",
+  "label": "likely cause",
+  "cited_sources": [
+   1,
+   3
+  ],
+  "text": "Japan's fund (EWJ) fell 1.9% on the event day, 1.9 times its typical daily swing of 1.0%, but the listed companies fell far more at their home-exchange closes: Toyota Motor (6.0% of the fund) fell 13.7% and Mitsubishi UFJ fell 17.8%, the two largest listed drags at 0.81 and 0.54 points. Cited titles describe a Nikkei plunge and the yen carry trade crashing global markets, which names the likely driver of the company sell-off. The event note says Japan's US-listed ETF had already fallen from Jul 31 to Aug 2, so part of the reaction came before the event day."
+ },
+ {
+  "event": "e1",
+  "country": "KR",
+  "label": "possible cause",
+  "cited_sources": [
+   0,
+   3
+  ],
+  "text": "South Korea's fund (EWY) fell 5.4% on the event day, 4.1 times its typical daily swing of 1.3%; Samsung Electronics (22.6% of the fund) fell 10.3% and was the largest listed drag at 2.32 points, with SK Hynix next after falling 9.9%. Cited titles point to a global sell-off linked to the yen carry trade, which fits the timing, but none of them names Korea. Company moves use home-exchange closes, so contributions may not add up to the ETF's move."
+ },
+ {
+  "event": "e1",
+  "country": "TR",
+  "label": "possible cause",
+  "cited_sources": [
+   0,
+   3
+  ],
+  "text": "Turkey's fund (TUR) fell 5.9% on the event day, 3.6 times its typical daily swing of 1.63%. BIM (7.4% of the fund) fell 5.2% and Akbank fell 5.5%, the two largest listed drags at 0.39 and 0.38 points. Cited titles point to a global sell-off linked to the yen carry trade, which is consistent with the move, but none of them names Turkey."
+ },
+ {
+  "event": "e1",
+  "country": "TW",
+  "label": "possible cause",
+  "cited_sources": [
+   0,
+   3
+  ],
+  "text": "Taiwan's fund (EWT) fell 5.0% on the event day, 4.5 times its typical daily swing of 1.1%; Taiwan Semiconductor Manufacturing (24.4% of the fund) fell 9.7% and was the largest listed drag at 2.37 points. Cited titles point to a global sell-off linked to the yen carry trade, which is consistent with the move, but none of them names Taiwan. Company moves use home-exchange closes, so contributions may not add up to the ETF's move."
+ },
+ {
+  "event": "e1",
+  "country": "US",
+  "label": "possible cause",
+  "cited_sources": [
+   0,
+   3
+  ],
+  "text": "The US fund (SPY) fell 2.9% on the event day, 3.9 times its typical daily swing of 0.74%. NVIDIA (6.6% of the fund) fell 6.4%, the largest listed drag at 0.42 points, followed by Apple, which fell 4.8%. Cited titles point to a global sell-off linked to the yen carry trade, which is consistent with the move, but none of them names the US."
+ },
+ {
+  "event": "e10",
+  "country": "TR",
+  "label": "likely cause",
+  "cited_sources": [
+   0,
+   2
+  ],
+  "text": "Turkey's fund (TUR) fell 12.6% on the event day, 8.5 times its typical daily swing of 1.48%. BIM (8.4% of the fund) fell 10.0% and Akbank fell 10.0%, the two largest listed drags at 0.83 and 0.76 points. Cited titles say Turkey's markets plunged on the arrest of Erdogan's rival Ekrem Imamoglu, which names the likely driver; the event note says Turkish stocks and the lira fell the same day."
+ },
+ {
+  "event": "e11",
+  "country": "CN",
+  "label": "likely cause",
+  "cited_sources": [
+   0,
+   2
+  ],
+  "text": "China's fund (FXI) fell 5.35% on the event day, 3.9 times its typical daily swing of 1.38%. Meituan (8.7% of the fund, by an earlier filing) fell 13.8% and Tencent fell 7.7%, the two largest listed drags at 1.20 and 0.71 points. Cited titles say Beijing's crackdown sparked a record slide in US-listed China stocks, which names the likely driver; the event note says a leaked memo had already hit stocks on Friday 2021-07-23."
+ },
+ {
+  "event": "e2",
+  "country": "JP",
+  "label": "likely cause",
+  "cited_sources": [
+   2
+  ],
+  "text": "Japan's fund (EWJ) fell 4.1% on the event day, 3.6 times its typical daily swing of 1.14%. Mitsubishi UFJ (3.7% of the fund) fell 7.2% and Toyota fell 5.2%, the two largest listed drags at 0.27 and 0.25 points. A cited title says the tariff sell-off continued as Asian and European markets dropped, which names the likely driver. Company moves use home-exchange closes, so contributions may not add up to the ETF's move."
+ },
+ {
+  "event": "e2",
+  "country": "US",
+  "label": "likely cause",
+  "cited_sources": [
+   0,
+   1
+  ],
+  "text": "The US fund (SPY) fell 4.9% on the event day, 5.6 times its typical daily swing of 0.88%. Apple (7.0% of the fund) fell 9.2% and NVIDIA fell 7.8%, the two largest listed drags at 0.65 and 0.43 points. Cited titles say the new tariffs were worse than expected and that US stocks suffered major losses in the first session after them, which names the likely driver; the event note says they were announced after the US close on 2025-04-02."
+ },
+ {
+  "event": "e3",
+  "country": "GB",
+  "label": "likely cause",
+  "cited_sources": [
+   0
+  ],
+  "text": "The UK's fund (EWU) fell 5.4% on the event day, 4.3 times its typical daily swing of 1.24%. Shell (9.5% of the fund) fell 5.3% and BP fell 5.5%, the two largest listed drags at 0.50 and 0.26 points. A cited title says the pound hit a 37-year low as the mini-budget put markets in a spin, which names the likely driver."
+ },
+ {
+  "event": "e4",
+  "country": "GB",
+  "label": "likely cause",
+  "cited_sources": [
+   0,
+   2
+  ],
+  "text": "The UK's fund (EWU) fell 3.4% on the event day, 4.0 times its typical daily swing of 0.86%. AstraZeneca (7.1% of the fund, by an earlier filing) fell 4.7% and HSBC fell 6.2%, the two largest listed drags at 0.34 and 0.29 points. Cited titles say global markets were roiled as Russia invaded Ukraine, which names the likely driver."
+ },
+ {
+  "event": "e5",
+  "country": "AU",
+  "label": "possible cause",
+  "cited_sources": [
+   0,
+   2
+  ],
+  "text": "Australia's fund (EWA) fell 7.8% on the event day, 6.0 times its typical daily swing of 1.3%. Commonwealth Bank (10.3% of the fund) fell 6.6% and was the largest listed drag at 0.68 points, followed by National Australia Bank, which fell 6.3%. Cited titles tie falling stocks to the pandemic declaration and coronavirus fears, which is consistent with the move, but they cover Asian and US markets and do not name Australia."
+ },
+ {
+  "event": "e5",
+  "country": "BR",
+  "label": "possible cause",
+  "cited_sources": [
+   0,
+   2
+  ],
+  "text": "Brazil's fund (EWZ) fell 9.5% on the event day, 4.6 times its typical daily swing of 2.05%. Vale (7.7% of the fund) fell 9.1% and Petrobras fell 10.8%, the two largest listed drags at 0.70 and 0.58 points. Cited titles tie falling stocks to the pandemic declaration and coronavirus fears, which is consistent with the move, but they cover Asian and US markets and do not name Brazil."
+ },
+ {
+  "event": "e5",
+  "country": "CA",
+  "label": "possible cause",
+  "cited_sources": [
+   1,
+   2
+  ],
+  "text": "Canada's fund (EWC) fell 4.4% on the event day, 4.1 times its typical daily swing of 1.07%. Royal Bank of Canada (7.8% of the fund) fell 4.9% and Toronto-Dominion fell 3.7%, the two largest listed drags at 0.38 and 0.25 points. Cited titles tie plunging US stocks to coronavirus fears and oil concerns, which is consistent with the move, but none names Canada."
+ },
+ {
+  "event": "e5",
+  "country": "DE",
+  "label": "possible cause",
+  "cited_sources": [
+   0,
+   2
+  ],
+  "text": "Germany's fund (EWG) fell 5.6% on the event day, 4.9 times its typical daily swing of 1.13%. On average the listed companies fell by less than the fund; the largest listed drag was adidas (4.4% of the fund), which fell 9.1% for 0.40 points. Cited titles tie falling stocks to the pandemic declaration and coronavirus fears, which is consistent with the move, but they cover Asian and US markets and do not name Germany; company moves use home-exchange closes, so contributions may not add up to the ETF's move."
+ },
+ {
+  "event": "e5",
+  "country": "IL",
+  "label": "possible cause",
+  "cited_sources": [
+   0,
+   2
+  ],
+  "text": "Israel's fund (EIS) fell 6.0% on the event day, 4.9 times its typical daily swing of 1.22%. Bank Hapoalim (7.0% of the fund) fell 4.2% and Bank Leumi fell 3.1%, the two largest listed drags at 0.30 and 0.24 points. Cited titles tie falling stocks to the pandemic declaration and coronavirus fears, which is consistent with the move, but they cover Asian and US markets and do not name Israel."
+ },
+ {
+  "event": "e5",
+  "country": "JP",
+  "label": "likely cause",
+  "cited_sources": [
+   0
+  ],
+  "text": "Japan's fund (EWJ) fell 3.4% on the event day, 3.9 times its typical daily swing of 0.88%. Sony (2.4% of the fund) fell 4.3% and SoftBank fell 3.6%, the two largest listed drags at 0.10 and 0.08 points. Cited titles say Asian stock markets fell as COVID-19 was declared a pandemic, which names the likely driver."
+ },
+ {
+  "event": "e5",
+  "country": "KR",
+  "label": "likely cause",
+  "cited_sources": [
+   0
+  ],
+  "text": "South Korea's fund (EWY) fell 4.9% on the event day, 3.6 times its typical daily swing of 1.37%. Samsung Electronics (24.3% of the fund) fell 4.6% and was the largest listed drag at 1.11 points, followed by SK Hynix, which fell 4.0%. Cited titles say Asian stock markets fell as COVID-19 was declared a pandemic, which names the likely driver."
+ },
+ {
+  "event": "e5",
+  "country": "MX",
+  "label": "possible cause",
+  "cited_sources": [
+   1,
+   2
+  ],
+  "text": "Mexico's fund (EWW) fell 5.0% on the event day, 3.4 times its typical daily swing of 1.48%. On average the listed companies fell by less than the fund; the largest listed drag was Banorte (8.7% of the fund), which fell 5.0% for 0.44 points. Cited titles tie plunging US stocks to coronavirus fears and oil concerns, which is consistent with the move, but none names Mexico."
+ },
+ {
+  "event": "e5",
+  "country": "US",
+  "label": "likely cause",
+  "cited_sources": [
+   1,
+   2
+  ],
+  "text": "The US fund (SPY) fell 4.9% on the event day, 4.3 times its typical daily swing of 1.14%. Microsoft (4.5% of the fund, by an earlier filing) fell 4.5% and Apple fell 3.5%, the two largest listed drags at 0.20 and 0.16 points. Cited titles say the Dow plummeted and stocks plummeted again on coronavirus fears, which names the likely driver."
+ },
+ {
+  "event": "e8",
+  "country": "TW",
+  "label": "no clear cause",
+  "cited_sources": [],
+  "text": "Taiwan's fund (EWT) rose 18.0% on the event day, 7.4 times its typical daily swing of 2.42%. MediaTek (7.6% of the fund, by an earlier filing) rose 10.0%, adding 0.76 points, and Delta Electronics rose 10.0%, adding 0.56 points, far less than the fund's move. The cited titles are about Nvidia's chief executive and do not name Taiwan, so the evidence does not explain why. Company moves use home-exchange closes, so contributions may not add up to the ETF's move."
+ },
+ {
+  "event": "e8",
+  "country": "US",
+  "label": "possible cause",
+  "cited_sources": [
+   0,
+   1
+  ],
+  "text": "The US fund (SPY) rose 4.7% on the event day, 5.2 times its typical daily swing of 0.9%. NVIDIA (7.5% of the fund, by an earlier filing) rose 31.5%, adding 2.36 points, and Micron rose 19.0%, adding 0.38 points. Cited titles tie Nvidia's 31% jump to Jensen Huang's reinstatement, but they do not explain the rest of the rise, and the event note says the country figures show how markets moved, not why."
+ },
+ {
+  "event": "e9",
+  "country": "IL",
+  "label": "likely cause",
+  "cited_sources": [
+   0,
+   1
+  ],
+  "text": "Israel's fund (EIS) fell 7.1% on the event day, 5.3 times its typical daily swing of 1.34%. Bank Leumi (7.0% of the fund) fell 9.0% and Bank Hapoalim fell 9.5%, the two largest listed drags at 0.64 and 0.58 points. Cited titles say Tel Aviv shares plunged and stocks sank across the Mideast as Israel went to war with Hamas, which names the likely driver; the event note says the US-listed ETF first traded on Monday 2023-10-09."
+ }
+]

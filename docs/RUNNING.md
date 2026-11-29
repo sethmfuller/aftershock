@@ -52,7 +52,7 @@ An export from Firestore takes about a minute. Free quota (Spark): 50,000 reads 
 
 ## Automated deploy (GitHub Actions)
 
-`.github/workflows/deploy.yml` (pushes to `main` and the weekday schedule; pull requests use `pr.yml` and do not deploy) fetches prices, exports, builds and deploys without your computer (see ARCHITECTURE.md section 5). Setup (you), after the Firestore steps above:
+`.github/workflows/deploy.yml` (pushes to `main` and the weekday schedule; pull requests use `pr.yml` and do not deploy) fetches prices, loads the hand-written explanations from `data/explanations_claude_code.json` into Firestore, exports, builds and deploys without your computer (see ARCHITECTURE.md section 5). Setup (you), after the Firestore steps above:
 
 1. Done once for this project (service account `aftershock-ci`); to redo it, create a service account for CI with the roles Firebase Hosting Admin, Cloud Datastore User, Firebase Rules Admin and Service Usage Consumer, and create a JSON key for it (Google Cloud console, IAM, Service Accounts). Keep the key file out of the repository.
 2. Store it as a repository secret named `GCP_SERVICE_ACCOUNT`: `gh secret set GCP_SERVICE_ACCOUNT < path/to/key.json`, then delete the key file.
@@ -97,6 +97,8 @@ Set your key in your own shell only, never in a file in this repo:
     export ANTHROPIC_API_KEY=...
     .venv/bin/python scripts/generate_explanations.py --event e1 --country JP --dry-run   # shows the evidence, no API call
     .venv/bin/python scripts/generate_explanations.py --event e1 --country JP KR TW        # calls the API (costs money)
+
+No API key? Write the answers yourself (or have Claude Code write them in a session) as a JSON list of `{"event", "country", "label", "text", "cited_sources"}` and store them with `.venv/bin/python scripts/generate_explanations.py --from-file answers.json`. Each answer goes through the same evidence checks and is stored under the model name `claude-code-session`, which the panel shows. The script exits non-zero if any answer is rejected. The answers written so far are in `data/explanations_claude_code.json`; re-run that file after rebuilding the database.
 
 Options: `--all` (every event and country; needed when no `--event` or `--country` is given), `--min-z` (only countries at least this unusual), `--model`, `--force` (regenerate answers that are still current).
 

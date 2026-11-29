@@ -120,3 +120,41 @@ class ExplainTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ImportAnswersTest(unittest.TestCase):
+    """scripts/generate_explanations.py --from-file: hand-written answers get the same checks as API answers."""
+
+    def run_import(self, answers):
+        import tempfile
+        from unittest import mock
+        from backend import db
+        sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scripts"))
+        import generate_explanations as g
+        tmp = Path(tempfile.mkdtemp())
+        f = tmp / "answers.json"
+        f.write_text(json.dumps(answers))
+        conn = db.connect(str(tmp / "t.db"))
+        full, c = {**EVENT, "id": "e1"}, {**COUNTRY, "code": "JP"}
+        with mock.patch.object(g, "targets", return_value=[(full, c)]), \
+                mock.patch.object(g.api, "_contributors", return_value=CONTRIB):
+            bad = g.import_answers(str(f), conn)
+        return bad, db.get_explanation(conn, "e1", "JP")
+
+    def test_good_answer_stored_as_ok_under_session_model(self):
+        bad, row = self.run_import([{"event": "e1", "country": "JP", "label": "possible cause", "cited_sources": [0],
+                                     "text": "Japan fell 1.9% on the day, 1.9 times its normal swing of 1.0%."}])
+        self.assertEqual(bad, 0)
+        self.assertEqual((row["status"], row["model"]), ("ok", "claude-code-session"))
+
+    def test_invented_number_stored_as_rejected(self):
+        bad, row = self.run_import([{"event": "e1", "country": "JP", "label": "no clear cause", "cited_sources": [],
+                                     "text": "Japan fell 12.4% on the day."}])
+        self.assertEqual(bad, 1)
+        self.assertEqual(row["status"], "rejected")
+
+    def test_unknown_country_skipped(self):
+        bad, row = self.run_import([{"event": "e1", "country": "ZZ", "label": "no clear cause", "cited_sources": [],
+                                     "text": "x"}])
+        self.assertEqual(bad, 1)
+        self.assertIsNone(row)

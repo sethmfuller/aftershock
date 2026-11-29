@@ -63,6 +63,13 @@ jobs:
         if: github.event_name == 'schedule' || inputs.fetch_prices
         run: python scripts/fetch_history.py --db "$AFTERSHOCK_DB" --with-holdings
 
+      # Hand-written explanations are checked against the current evidence and written to Firestore, so merging
+      # a change to the file is what publishes it. A rejected answer (its evidence changed) is simply not shown;
+      # the step reports it without stopping the deploy.
+      - name: Load hand-written explanations
+        continue-on-error: true
+        run: python scripts/generate_explanations.py --from-file data/explanations_claude_code.json
+
       - name: Export static data
         run: python scripts/export_static.py
 
