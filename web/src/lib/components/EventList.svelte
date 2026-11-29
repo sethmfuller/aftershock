@@ -49,11 +49,11 @@
 </aside>
 
 <style>
-  .panel { flex: 0 1 270px; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .panel { flex: 0 1 270px; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); padding: 14px; display: flex; flex-direction: column; gap: 12px; }
   @media (min-width: 1000px) {
     .panel { min-height: 0; overflow: hidden; }
     .panel > :global(*) { flex-shrink: 0; }
-    .panel > .list { flex: 1 1 0; min-height: 0; overflow-y: auto; }
+    .panel > .list { flex: 1 1 0; min-height: 0; overflow-y: auto; padding: 2px 0 18px; -webkit-mask-image: linear-gradient(to bottom, transparent, #000 6px, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(to bottom, transparent, #000 6px, #000 calc(100% - 18px), transparent); }
   }
   @media (max-width: 999px) { .panel { padding: 12px; } .card { padding: 14px; } }
   .search { font: inherit; font-size: 14px; color: var(--text); background: var(--page); border: 1px solid var(--outline); border-radius: 4px; padding: 9px 10px; min-height: 40px; box-sizing: border-box; width: 100%; }
@@ -69,7 +69,8 @@
   .card.on, .card.on:hover { background: #383b42; border-color: var(--accent); box-shadow: inset 3px 0 0 var(--accent), 0 0 0 1px rgba(59, 130, 246, 0.25); }
   @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { .card { animation: none; } .card:hover { transform: none; } }
-  .meta { display: flex; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
+  .meta span:last-child { padding: 1px 7px; border: 1px solid var(--line); border-radius: 999px; font-size: 10px; letter-spacing: 0.04em; }
+  .meta { align-items: center; display: flex; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
   .row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-top: 6px; }
   .title { text-wrap: balance; font-family: var(--serif); font-size: 18px; font-weight: 600; line-height: 1.25; }
   .mag { flex: none; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 42px; padding: 5px 6px; border-radius: 6px; color: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.18); }

@@ -143,7 +143,7 @@
 </aside>
 
 <style>
-  .panel { flex: 0 1 310px; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .panel { flex: 0 1 310px; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); padding: 16px; display: flex; flex-direction: column; gap: 14px; }
   @media (min-width: 1000px) {
     .panel { overflow-y: auto; min-height: 0; }
     .panel > :global(*) { flex-shrink: 0; }
@@ -155,11 +155,11 @@
   select:focus-visible { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3); }
   .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
   h2 { margin: 0 0 4px; font-weight: 800; font-size: 28px; letter-spacing: -0.03em; line-height: 1.1; }
-  .move { font-family: var(--mono); font-weight: 500; font-size: 22px; }
+  .move { text-shadow: 0 0 18px currentColor; font-family: var(--mono); font-weight: 500; font-size: 22px; }
   .box { background: var(--page); border: 1px solid var(--line); border-radius: 6px; padding: 12px; }
   .rowb { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
   .mono { font-family: var(--mono); font-size: 12px; }
-  .zbig { margin-top: 6px; font-weight: 800; font-size: 30px; letter-spacing: -0.03em; }
+  .zbig { text-shadow: 0 0 22px currentColor; margin-top: 6px; font-weight: 800; font-size: 30px; letter-spacing: -0.03em; }
   .zbig small { font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
   .gauge { position: relative; height: 8px; margin-top: 10px; background: linear-gradient(90deg, rgba(111, 168, 255, 0.18), var(--tile) 25%, var(--tile) 50%, rgba(255, 107, 116, 0.28)); border-radius: 4px; }
   .needle { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -1px; border-radius: 1px; box-shadow: 0 0 8px rgba(255, 255, 255, 0.35); transition: left 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.3s ease; }
@@ -191,6 +191,8 @@
   .small a { color: var(--rose); }
   .sec .rowb { margin-bottom: 8px; }
   /* Collapsible sections: closed until opened; the chevron turns when open. */
+  .fold > summary { margin-inline: -6px; padding: 4px 6px; border-radius: 4px; transition: background-color 0.18s ease; }
+  .fold > summary:hover { background: rgba(255, 255, 255, 0.04); }
   .fold > summary { list-style: none; cursor: pointer; align-items: center; margin-bottom: 0; }
   .fold > summary::-webkit-details-marker { display: none; }
   .fold > summary:hover .label { color: var(--text); }

@@ -37,7 +37,7 @@
   .tile { transition: background-color 0.35s ease, color 0.35s ease, transform 0.15s ease, filter 0.15s ease; }
   .tile:hover { transform: scale(1.12); filter: brightness(1.15); position: relative; z-index: 1; box-shadow: 0 4px 10px rgba(0, 0, 0, 0.45); }
   @media (prefers-reduced-motion: reduce) { .tile, .tile:hover { transition: none; transform: none; } }
-  .tile { aspect-ratio: 1 / 1.3; border-radius: 3px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0; text-align: center; }
+  .tile { aspect-ratio: 1 / 1.3; border-radius: 4px; outline-offset: 1px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0; text-align: center; }
   .code { font-family: var(--mono); font-weight: 600; font-size: 12px; }
   .val { font-family: var(--mono); font-size: 9px; }
 </style>

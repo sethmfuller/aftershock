@@ -128,7 +128,7 @@
 </section>
 
 <style>
-  .panel { flex: 999 1 480px; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .panel { flex: 999 1 480px; min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); padding: 16px; display: flex; flex-direction: column; gap: 14px; }
   @media (min-width: 1000px) {
     .panel { overflow-y: auto; min-height: 0; }
     .panel > :global(*) { flex-shrink: 0; }
@@ -138,7 +138,7 @@
   h2 { text-wrap: balance; margin: 4px 0 0; font-family: var(--serif); font-weight: 600; font-size: 36px; line-height: 1.08; letter-spacing: -0.01em; }
   .note { margin: 8px 0 0; font-size: 15px; line-height: 1.55; color: #d5d8de; max-width: 640px; text-wrap: pretty; }
   .kpis { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-  .kpi { background: var(--page); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; transition: border-color 0.18s ease, transform 0.18s ease; }
+  .kpi { box-shadow: inset 0 2px 0 rgba(59, 130, 246, 0.35); background: var(--page); border: 1px solid var(--line); border-radius: 6px; padding: 12px 14px; transition: border-color 0.18s ease, transform 0.18s ease; }
   .kpi:hover { border-color: var(--outline); transform: translateY(-1px); }
   .big { margin-top: 6px; font-weight: 700; font-size: 28px; letter-spacing: -0.02em; }
   .big small { font-size: 13px; font-weight: 500; color: var(--muted); letter-spacing: 0; }

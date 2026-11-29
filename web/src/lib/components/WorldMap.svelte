@@ -104,5 +104,6 @@
   .hover b { font-family: var(--mono); font-weight: 500; margin-left: 6px; }
   .tag { position: absolute; top: 10px; left: 10px; display: flex; align-items: center; gap: 8px; background: var(--page); border-radius: 4px; padding: 6px 10px; font-size: 12px; font-weight: 700; }
   .tag span { font-family: var(--mono); font-weight: 500; font-size: 11px; color: var(--muted); }
-  .out { position: absolute; top: 10px; right: 10px; padding: 6px 12px; border-radius: 4px; background: var(--text); color: var(--page); font-family: var(--mono); font-size: 12px; min-height: 32px; }
+  .out { position: absolute; top: 10px; right: 10px; padding: 6px 12px; border-radius: 4px; background: var(--text); color: var(--page); font-family: var(--mono); font-size: 12px; min-height: 32px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); }
+  .out:hover { background: #fff; transform: translateY(-1px); }
 </style>

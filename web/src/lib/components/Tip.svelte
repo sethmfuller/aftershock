@@ -50,6 +50,8 @@
 
 <style>
   .tip { display: inline-block; cursor: help; text-decoration: underline dotted var(--outline); text-underline-offset: 3px; }
+  .tip:not(.off) { transition: text-decoration-color 0.18s ease; }
+  .tip:not(.off):hover { text-decoration-color: var(--soft); }
   .tip.off { cursor: inherit; text-decoration: none; }
   .tip.block { display: block; }
   .tip:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
