@@ -9,14 +9,17 @@
     "build:public": "vite build --mode static",
     "preview": "vite preview",
     "map": "node scripts/build_map.mjs",
-    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json"
+    "check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.1",
     "@sveltejs/adapter-static": "^4.0.1",
     "@sveltejs/kit": "^3.4.1",
     "@sveltejs/vite-plugin-svelte": "^7.3.2",
     "@types/d3-geo": "^3.1.1",
     "@types/geojson": "^7946.0.16",
+    "@types/node": "^26.6.11",
     "@types/topojson-client": "^3.1.5",
     "d3-geo": "^3.1.2",
     "svelte": "^5.59.2",

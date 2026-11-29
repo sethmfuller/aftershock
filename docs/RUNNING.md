@@ -52,7 +52,7 @@ An export from Firestore takes about a minute. Free quota (Spark): 50,000 reads 
 
 ## Automated deploy (GitHub Actions)
 
-`.github/workflows/deploy.yml` fetches prices, exports, builds and deploys without your computer (see ARCHITECTURE.md section 5). Setup (you), after the Firestore steps above:
+`.github/workflows/deploy.yml` (pushes to `main` and the weekday schedule; pull requests use `pr.yml` and do not deploy) fetches prices, exports, builds and deploys without your computer (see ARCHITECTURE.md section 5). Setup (you), after the Firestore steps above:
 
 1. Done once for this project (service account `aftershock-ci`); to redo it, create a service account for CI with the roles Firebase Hosting Admin, Cloud Datastore User, Firebase Rules Admin and Service Usage Consumer, and create a JSON key for it (Google Cloud console, IAM, Service Accounts). Keep the key file out of the repository.
 2. Store it as a repository secret named `GCP_SERVICE_ACCOUNT`: `gh secret set GCP_SERVICE_ACCOUNT < path/to/key.json`, then delete the key file.
@@ -106,3 +106,9 @@ Answers that fail the code checks are stored but never shown, and answers go sta
 
     python3 -m unittest discover -s tests     # offline, no network or API key needed
     cd web && npm run check && npm run build
+
+## Browser tests
+
+    cd web && npm run test:e2e
+
+Builds the static site (`npm run build:public`, which needs the exported data in `web/static/data`, see above), serves it on port 4174 and runs the desktop and phone tests. First time only: `npx playwright install chromium`, or point `PW_CHROME` at a browser you already have, for example `PW_CHROME="/Applications/Brave Browser.app/Contents/MacOS/Brave Browser" npm run test:e2e`. Pull requests run them automatically (`.github/workflows/pr.yml`): it downloads the live site's published data with `python scripts/fetch_published_data.py` (no secrets), builds, then runs the tests with `SKIP_BUILD=1` because it has already built. Run that script yourself to test against the live data instead of your own export.
