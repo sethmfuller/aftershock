@@ -162,7 +162,7 @@
   .zbig { margin-top: 6px; font-weight: 800; font-size: 30px; letter-spacing: -0.03em; }
   .zbig small { font-size: 13px; font-weight: 500; letter-spacing: 0; color: var(--muted); }
   .gauge { position: relative; height: 8px; margin-top: 10px; background: linear-gradient(90deg, rgba(111, 168, 255, 0.18), var(--tile) 25%, var(--tile) 50%, rgba(255, 107, 116, 0.28)); border-radius: 4px; }
-  .needle { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -1px; border-radius: 1px; box-shadow: 0 0 8px currentColor; transition: left 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.3s ease; }
+  .needle { position: absolute; top: -3px; bottom: -3px; width: 3px; margin-left: -1px; border-radius: 1px; box-shadow: 0 0 8px rgba(255, 255, 255, 0.35); transition: left 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), background-color 0.3s ease; }
   .ticks { display: flex; justify-content: space-between; margin-top: 4px; font-family: var(--mono); font-size: 10px; color: var(--muted); }
   .small { margin: 8px 0 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
   .bar .small { margin: 0; font-size: 11px; }
