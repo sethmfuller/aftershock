@@ -68,7 +68,7 @@ Two principles shape everything:
 | Price ingest | `scripts/fetch_history.py`, `backend/providers.py` | Downloads daily OHLC and adjusted close for the 23 country ETFs into the store (the Firestore copy keeps only the adjusted close). Re-runnable; fetches only what is new. |
 | Store | `backend/db.py`, `backend/firestore_store.py`, `data/aftershock.db` | Prices, holdings, cached explanations, fetch log. SQLite locally (tests, offline work); Firestore as the cloud copy that CI uses. |
 | Metrics | `backend/metrics.py` | Pure functions: window moves, normal volatility, unusualness, event magnitude, daily traces. No I/O. |
-| Curated content | `backend/events.py` | The eight events, their notes and their linked sources. Code, not database, so it is reviewed in version control. |
+| Curated content | `backend/events.py` | The eleven events, their notes and their linked sources. Code, not database, so it is reviewed in version control. |
 | Holdings and attribution | `backend/nport.py`, `backend/figi.py`, `scripts/import_nport.py`, `backend/holdings.py` | Reads SEC N-PORT holdings, maps ISINs to Yahoo symbols through OpenFIGI, computes contribution = weight x company move. `holdings.py` also holds the older iShares-file parser (private use only). |
 | Explanations | `backend/explain.py`, `scripts/generate_explanations.py` | Builds an evidence packet, calls the model once per country and event, validates the answer, caches it. |
 | API | `backend/api.py` | FastAPI read-only JSON endpoints; computes per-event results once and caches them. |
