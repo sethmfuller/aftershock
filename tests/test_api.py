@@ -3,6 +3,7 @@ import tempfile
 import unittest
 
 from backend import db
+from backend.events import EVENTS
 from backend.symbols import COUNTRIES
 
 
@@ -44,7 +45,7 @@ class ApiTest(unittest.TestCase):
     def test_events_list(self):
         r = self.client.get("/api/events")
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(len(r.json()), 8)
+        self.assertEqual(len(r.json()), len(EVENTS))
         self.assertGreater(r.json()[0]["date"], r.json()[-1]["date"])
         for e in r.json():
             lf = e["largest_fall"]
@@ -88,7 +89,7 @@ class ApiTest(unittest.TestCase):
         from scripts import export_static
         out = Path(tempfile.mkdtemp()) / "data"
         n_events, n_countries = export_static.export(out)
-        self.assertEqual(n_events, 8)
+        self.assertEqual(n_events, len(EVENTS))
         self.assertEqual(n_countries, 8 * 23)
         read = lambda *p: json.loads(out.joinpath(*p).read_text())
         self.assertEqual(read("events.json"), self.client.get("/api/events").json())
