@@ -6,7 +6,7 @@
   --serif: Newsreader, Georgia, serif;
 }
 html { -webkit-text-size-adjust: 100%; }
-html, body { margin: 0; background: var(--page); color: var(--text); font-family: Inter, system-ui, sans-serif; }
+html, body { margin: 0; background: var(--page) radial-gradient(ellipse 80% 40% at 50% -10%, rgba(59, 130, 246, 0.10), transparent 70%) no-repeat; color: var(--text); font-family: Inter, system-ui, sans-serif; }
 button { font: inherit; cursor: pointer; border: 0; text-align: left; color: inherit; }
 ::selection { background: var(--accent); color: #fff; }
 /* 1. Smooth state changes on every button, tile and card. */

@@ -72,7 +72,7 @@
   .meta { display: flex; justify-content: space-between; gap: 8px; font-family: var(--mono); font-size: 11px; color: var(--muted); }
   .row { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-top: 6px; }
   .title { font-family: var(--serif); font-size: 18px; font-weight: 600; line-height: 1.25; }
-  .mag { flex: none; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 42px; padding: 5px 6px; border-radius: 4px; color: #fff; }
+  .mag { flex: none; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 42px; padding: 5px 6px; border-radius: 6px; color: #fff; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.18); }
   .magl { font-family: var(--mono); font-size: 9px; opacity: 0.8; }
   .magv { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; line-height: 1; }
   svg { display: block; width: 100%; height: 24px; margin-top: 8px; }

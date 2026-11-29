@@ -86,7 +86,7 @@
 </div>
 
 <style>
-  .map { position: relative; background: var(--page); border-radius: 4px; overflow: hidden; }
+  .map { position: relative; background: var(--page); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
   .scroll { overflow-x: auto; overscroll-behavior-x: contain; }
   .inner { position: relative; aspect-ratio: 1000 / 520; }
   @media (max-width: 700px) { .inner { min-width: 780px; } .dot { width: 16px; height: 16px; margin: -8px 0 0 -8px; } .dot::after { content: ''; position: absolute; inset: -10px; } .tag { flex-wrap: wrap; max-width: 55%; gap: 2px 8px; } .map .out { top: auto; bottom: 10px; } }
@@ -95,8 +95,12 @@
   path[role='button'] { cursor: pointer; outline: none; }
   path[role='button']:focus-visible { stroke: #fff; stroke-width: 2; }
   .dot { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; padding: 0; border-radius: 50%; background: transparent; border: 1.5px solid #f2f3f5; }
-  .dot.on { background: #f2f3f5; }
-  .hover { position: absolute; left: 10px; bottom: 10px; z-index: 2; pointer-events: none; padding: 6px 10px; border-radius: 4px; background: #14161a; border: 1px solid var(--outline); font-size: 12px; font-weight: 600; }
+  .dot.on { background: #f2f3f5; animation: ping 1.8s ease-out infinite; }
+  @keyframes ping { 0% { box-shadow: 0 0 0 0 rgba(242, 243, 245, 0.55); } 100% { box-shadow: 0 0 0 12px rgba(242, 243, 245, 0); } }
+  @media (prefers-reduced-motion: reduce) { .dot.on { animation: none; } }
+  path[role='button'] { transition: filter 0.15s ease; }
+  path[role='button']:hover { filter: brightness(1.25); }
+  .hover { position: absolute; left: 10px; bottom: 10px; z-index: 2; pointer-events: none; padding: 6px 10px; border-radius: 4px; background: rgba(20, 22, 26, 0.92); backdrop-filter: blur(4px); border: 1px solid var(--outline); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); font-size: 12px; font-weight: 600; }
   .hover b { font-family: var(--mono); font-weight: 500; margin-left: 6px; }
   .tag { position: absolute; top: 10px; left: 10px; display: flex; align-items: center; gap: 8px; background: var(--page); border-radius: 4px; padding: 6px 10px; font-size: 12px; font-weight: 700; }
   .tag span { font-family: var(--mono); font-weight: 500; font-size: 11px; color: var(--muted); }
