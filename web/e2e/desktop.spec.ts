@@ -51,8 +51,11 @@ test('picking a country on the map zooms and updates the panel', async ({ page }
 
 test('hovering a country shows its name and value', async ({ page }) => {
   await page.goto('/?event=e1');
-  await page.locator('path[aria-label^="United States"]').hover();
-  await expect(page.locator('.hover')).toContainText('United States');
+  // Retry the hover: under load it can fire before the map has attached its handlers.
+  await expect(async () => {
+    await page.locator('path[aria-label^="United States"]').hover();
+    await expect(page.locator('.hover')).toContainText('United States', { timeout: 1000 });
+  }).toPass({ timeout: 10_000 });
 });
 
 test('country dropdown switches country', async ({ page }) => {
@@ -148,4 +151,44 @@ test('shows an error with a retry when the data cannot be loaded', async ({ page
   fail = false;
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.locator('.card').first()).toBeVisible();
+});
+
+test('the country panel shows the currency against the dollar, and a note for the US', async ({ page, request }) => {
+  // Pull requests test against the live site's published data; skip until that data carries currency.
+  const published = await (await request.get('/data/events/e1/JP.json')).json();
+  test.skip(!published.currency, 'the data in use has no currency field yet');
+  await page.goto('/?event=e1&sel=jp');
+  await expect(country(page).getByText('JPY against the US dollar')).toBeVisible();
+  await expect(country(page).getByText('A rise means the currency strengthened', { exact: false })).toBeVisible();
+  await page.goto('/?event=e1&sel=us');
+  await expect(country(page).getByText('no exchange rate to show', { exact: false })).toBeVisible();
+});
+
+test('a contributor\'s "pts" never wraps onto its own line', async ({ page }) => {
+  await page.goto('/?event=e1&sel=jp');
+  await country(page).locator('summary', { hasText: 'Biggest contributors' }).click();
+  const pts = country(page).locator('.player .pts').first();
+  await expect(pts).toBeVisible();
+  const lineHeight = await pts.evaluate((el) => parseFloat(getComputedStyle(el).lineHeight) || el.getBoundingClientRect().height);
+  const height = await pts.evaluate((el) => el.getBoundingClientRect().height);
+  expect(height).toBeLessThanOrEqual(lineHeight * 1.2);
+});
+
+test('why it moved, contributors and sources start collapsed and open on click', async ({ page }) => {
+  await page.goto('/?event=e1&sel=jp');
+  for (const name of ['Why it moved', 'Biggest contributors', 'Sources']) {
+    const fold = country(page).locator('details.fold', { has: page.locator('summary', { hasText: name }) });
+    await expect(fold).toBeVisible();
+    await expect(fold).not.toHaveAttribute('open', '');
+    await fold.locator('summary').click();
+    await expect(fold).toHaveAttribute('open', '');
+    await fold.locator('summary').click();
+    await expect(fold).not.toHaveAttribute('open', '');
+  }
+  // picking another country keeps the choice the reader made (here: Sources open)
+  await country(page).locator('summary', { hasText: 'Sources' }).click();
+  await country(page).locator('select').selectOption('KR');
+  await expect(country(page).locator('h2')).toHaveText('South Korea');
+  await expect(country(page).locator('details.fold', { has: page.locator('summary', { hasText: 'Sources' }) })).toHaveAttribute('open', '');
+  await expect(country(page).locator('details.fold', { has: page.locator('summary', { hasText: 'Why it moved' }) })).not.toHaveAttribute('open', '');
 });

@@ -2,10 +2,8 @@
   "compilerOptions": {
     "target": "ES2022", "module": "ESNext", "moduleResolution": "bundler",
     "strict": true, "skipLibCheck": true, "resolveJsonModule": true, "allowJs": true,
-    "verbatimModuleSyntax": true, "isolatedModules": true, "noEmit": true,
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
-    
-    "paths": { "$lib": ["./src/lib"], "$lib/*": ["./src/lib/*"] }
+    "verbatimModuleSyntax": true, "allowImportingTsExtensions": true, "isolatedModules": true, "noEmit": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"]
   },
   "include": ["src", "*.ts"]
 }

@@ -198,6 +198,7 @@ One country's reaction to one event, with the pieces that depend on extra data.
 | `code`, `name`, `etf`, `vol`, `moves`, `z`, `trace` | | Same as one entry of `countries[]` above. |
 | `event` | object | `{id, date, title}` of the event. |
 | `contributors` | object | Company contributors, below. |
+| `currency` | object | The country's currency against the US dollar, below. |
 | `explanation` | object | Cached explanation, below. |
 | `method_note` | string | As above. |
 
@@ -231,6 +232,20 @@ Otherwise (no holdings loaded, or holdings loaded without company prices):
 ```json
 { "status": "unavailable", "items": [], "detail": "Holdings are loaded for KSA but company prices are not." }
 ```
+
+### `currency`
+
+The country's currency against the dollar over the same dates as the fund's four windows (see DESIGN.md section 4). Dollars per unit of local currency, so a rise means the currency strengthened.
+
+| Field | Type | Meaning |
+| --- | --- | --- |
+| `status` | string | `ok`; `none` (the US: the dollar is the base); or `unavailable` (no history loaded for the pair). |
+| `code`, `symbol` | string | ISO currency code (EUR for the five euro countries) and the Yahoo pair. `symbol` appears only when `status` is `ok`; `unavailable` carries `code` alone. |
+| `vol` | number or null | The pair's normal daily swing in percent (trailing year before the event). |
+| `moves`, `z` | array of 4 numbers or null | Percent move and unusualness for each window, same order and meaning as the country's `moves` and `z`. |
+| `detail` | string | Explanation and the daily-close timing caveat, or the reason for `none` or `unavailable`. |
+
+In the static export the field is present in every country file.
 
 ### `explanation`
 

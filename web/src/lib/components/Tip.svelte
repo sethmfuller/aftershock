@@ -1,6 +1,6 @@
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { prefs } from '$lib/prefs.svelte';
+  import { prefs } from '#lib/prefs.svelte.ts';
 
   // Hover / keyboard-focus / tap tip. Fixed positioning so it is never clipped by a scrolling pane.
   // focusable=false when the child is already focusable (a button): the tip then follows its focus.

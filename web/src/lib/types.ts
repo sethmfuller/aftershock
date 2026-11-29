@@ -28,7 +28,11 @@ export interface ExplanationOk {
   status: 'ok'; label: string; text: string; model: string; generated_at: string;
   cited_sources: number[]; detail: string;
 }
+export interface CurrencyOk {
+  status: 'ok'; code: string; symbol: string; vol: number | null; moves: (number | null)[]; z: (number | null)[]; detail: string;
+}
+export interface CurrencyNone { status: 'none' | 'unavailable'; code?: string; detail: string }
 export interface CountryDetail extends CountryReaction {
   event: { id: string; date: string; title: string };
-  contributors: Unavailable | ContributorsOk; explanation: Unavailable | ExplanationOk; method_note: string;
+  contributors: Unavailable | ContributorsOk; currency?: CurrencyOk | CurrencyNone; explanation: Unavailable | ExplanationOk; method_note: string;
 }

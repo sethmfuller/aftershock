@@ -1,8 +1,8 @@
 <script lang="ts">
-  import type { CountryDetail, CountryReaction, EventDetail } from '$lib/types';
-  import { TIPS } from '$lib/tips';
+  import type { CountryDetail, CountryReaction, EventDetail } from '#lib/types.ts';
+  import { TIPS } from '#lib/tips.ts';
   import Tip from './Tip.svelte';
-  import { metricText, pct1, pct2, signedLine, toneFor, type Mode } from '$lib/format';
+  import { metricText, pct1, pct2, signedLine, toneFor, type Mode } from '#lib/format.ts';
 
   let { event, country, detail, failed = '', win, mode, onpick }: {
     onpick: (code: string) => void; event: EventDetail; country: CountryReaction; detail: CountryDetail | null; failed?: string; win: number; mode: Mode;
@@ -11,6 +11,7 @@
   const pending = $derived(failed || 'Loading…');
   const contrib = $derived(detail?.contributors);
   const expl = $derived(detail?.explanation);
+  const fx = $derived(detail?.currency);
   const items = $derived(contrib?.status === 'ok' ? contrib.by_window[win] ?? [] : []);
 
   const z = $derived(country.z[win]);
@@ -70,11 +71,31 @@
     </div>
   </div>
 
-  <div class="sec">
-    <div class="rowb">
+  {#if fx?.status === 'ok'}
+    <div class="sec">
+      <div class="label mb"><Tip text={TIPS.currency}>{fx.code} against the US dollar</Tip></div>
+      <div class="bars">
+        {#each event.windows as w, i}
+          <div class="bar">
+            <span class="mono" style:color={toneFor(fx.moves[i])}>{metricText(fx.z[i], mode, fx.moves[i])}</span>
+            <span class="small">{w}</span>
+          </div>
+        {/each}
+      </div>
+      {#if fx.vol}<p class="small">The {fx.code} normally moves about ±{fx.vol.toFixed(1)}% on a typical day. {fx.detail}</p>{/if}
+    </div>
+  {:else if fx}
+    <div class="sec">
+      <div class="label mb"><Tip text={TIPS.currency}>Currency</Tip></div>
+      <div class="empty">{fx.detail}</div>
+    </div>
+  {/if}
+
+  <details class="sec fold">
+    <summary class="rowb">
       <span class="label"><Tip text={TIPS.why}>Why it moved</Tip></span>
       <span class="chip">{expl?.status === 'ok' ? expl.label : 'Not available'}</span>
-    </div>
+    </summary>
     {#if expl?.status === 'ok'}
       <p class="why">{expl.text}</p>
       {#if expl.cited_sources.length}
@@ -86,15 +107,15 @@
     {:else}
       <div class="empty">{expl?.detail ?? pending} Nothing is stated as a cause without evidence.</div>
     {/if}
-  </div>
+  </details>
 
-  <div class="sec">
-    <div class="label mb"><Tip text={TIPS.contributors}>Biggest contributors</Tip></div>
+  <details class="sec fold">
+    <summary class="rowb"><span class="label"><Tip text={TIPS.contributors}>Biggest contributors</Tip></span></summary>
     {#if contrib?.status === 'ok' && items.length}
       {#each items as it}
         <div class="player">
           <span>{it.name} <span class="small">{it.weight.toFixed(1)}% of fund · {pct1(it.move)}</span></span>
-          <span class="mono" style:color={toneFor(it.contribution)}>{it.contribution >= 0 ? '+' : '-'}{Math.abs(it.contribution).toFixed(2)} pts</span>
+          <span class="mono pts" style:color={toneFor(it.contribution)}>{it.contribution >= 0 ? '+' : '-'}{Math.abs(it.contribution).toFixed(2)} pts</span>
         </div>
       {/each}
       <p class="small">Fund weight × company move, in percentage points of the fund. Companies with price data cover {contrib.covered_weight.toFixed(0)}% of the fund. Holdings as of {contrib.as_of ?? 'an unknown date'}, from {contrib.source}. {contrib.detail}</p>
@@ -105,10 +126,10 @@
     {:else}
       <div class="empty">{contrib?.detail ?? pending} Company contributions need both the fund's holdings and the companies' own price history.</div>
     {/if}
-  </div>
+  </details>
 
-  <div class="sec">
-    <div class="label mb">Sources</div>
+  <details class="sec fold">
+    <summary class="rowb"><span class="label">Sources</span></summary>
     {#each event.sources as src}
       <a class="src" href={src.url} target="_blank" rel="noopener noreferrer">
         <span class="srct">{src.title}</span>
@@ -118,7 +139,7 @@
       <div class="empty">No sources have been added for this event yet.</div>
     {/each}
     <p class="small">Event-level coverage, not specific to {country.name}. Price data: Yahoo Finance daily history, via {country.etf}.</p>
-  </div>
+  </details>
 </aside>
 
 <style>
@@ -151,6 +172,7 @@
   .sec { border-top: 1px solid var(--line); padding-top: 12px; }
   .chip { padding: 2px 8px; border-radius: 4px; border: 1px solid var(--outline); font-family: var(--mono); font-size: 11px; color: var(--soft); }
   .player { display: flex; justify-content: space-between; gap: 8px; padding: 6px 0; font-size: 14px; }
+  .pts { white-space: nowrap; flex: none; }
   .src { display: block; padding: 8px 10px; border: 1px solid var(--outline); border-radius: 4px; margin-bottom: 6px; text-decoration: none; color: var(--text); }
   .src:hover { border-color: var(--accent); }
   .srct { display: block; font-size: 13px; line-height: 1.4; }
@@ -164,4 +186,12 @@
   .why { margin: 0; font-size: 15px; line-height: 1.6; }
   .small a { color: var(--rose); }
   .sec .rowb { margin-bottom: 8px; }
+  /* Collapsible sections: closed until opened; the chevron turns when open. */
+  .fold > summary { list-style: none; cursor: pointer; align-items: center; margin-bottom: 0; }
+  .fold > summary::-webkit-details-marker { display: none; }
+  .fold > summary::after { content: '▸'; color: var(--muted); font-size: 12px; margin-left: auto; padding-left: 8px; }
+  .fold[open] > summary { margin-bottom: 8px; }
+  .fold[open] > summary::after { content: '▾'; }
+  .fold > summary .chip { margin-left: auto; }
+  .fold > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 </style>

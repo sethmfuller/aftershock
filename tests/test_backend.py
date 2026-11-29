@@ -165,6 +165,18 @@ class YahooParseTests(unittest.TestCase):
         self.assertEqual([r["date"] for r in rows], ["2024-01-02", "2024-01-03"])
         self.assertEqual(rows[1]["adj_close"], 2.4)
 
+    def test_currency_bars_get_their_own_day(self):
+        # Yahoo stamps currency bars at midnight London time in UTC and reports an offset of 0: 23:00 UTC the
+        # day before in summer, 00:00 UTC in winter. Both must land on the bar's own day.
+        payload = {"chart": {"result": [{
+            "meta": {"gmtoffset": 0, "instrumentType": "CURRENCY"},
+            # 2024-08-04 23:00 UTC (a Monday's bar), 2024-01-03 00:00 UTC, and a live quote on Sunday 2024-08-04 12:00 UTC
+            "timestamp": [1722812400, 1704240000, 1722772800],
+            "indicators": {"quote": [{"open": [1, 2, 3], "high": [1, 2, 3], "low": [1, 2, 3], "close": [1.5, 2.5, 3.5], "volume": [0, 0, 0]}]},
+        }], "error": None}}
+        rows = YahooChartProvider.parse(payload)
+        self.assertEqual([r["date"] for r in rows], ["2024-08-05", "2024-01-03"])  # the weekend quote is dropped
+
     def test_parse_error_payload_raises(self):
         from backend.providers import ProviderError
         with self.assertRaises(ProviderError):

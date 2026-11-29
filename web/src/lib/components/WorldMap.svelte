@@ -1,8 +1,8 @@
 <script lang="ts">
-  import geo from '$lib/geo.json';
-  import type { CountryReaction } from '$lib/types';
-  import { fillFor, metricText, toneFor, type Mode } from '$lib/format';
-  import { SMALL_COUNTRIES } from '$lib/layout';
+  import geo from '#lib/geo.json';
+  import type { CountryReaction } from '#lib/types.ts';
+  import { fillFor, metricText, toneFor, type Mode } from '#lib/format.ts';
+  import { SMALL_COUNTRIES } from '#lib/layout.ts';
 
   let { countries, win, mode, selected, zoomed, onpick, onzoomout }: {
     countries: CountryReaction[]; win: number; mode: Mode; selected: string; zoomed: boolean;

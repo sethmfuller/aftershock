@@ -11,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from . import db, explain, holdings as holdings_mod, metrics
 from .events import EVENTS, SOURCES
-from .symbols import COUNTRIES
+from .symbols import COUNTRIES, CURRENCIES
 
 METHOD_NOTE = (
     "Countries are represented by US-listed ETFs, which trade in US hours. "
@@ -33,6 +33,47 @@ def _series():
         return {code: db.closes(conn, etf) for code, _, etf in COUNTRIES}
     finally:
         conn.close()
+
+
+CURRENCY_NOTE = (
+    "Dollars per unit of the local currency, so a rise means the currency strengthened. Measured over the same "
+    "dates as the fund's windows; currencies trade around the clock, so these are daily closes at midnight London time."
+)
+FX_END_SLACK_DAYS = 3  # a missing daily bar is replaced by the last earlier close, up to this many days back
+
+
+@lru_cache(maxsize=1)
+def _fx_series():
+    """{Yahoo symbol: [(date, dollars per unit)]} for every currency pair that has prices."""
+    conn = db.connect(_db_path())
+    try:
+        out = {}
+        for _, sym, inverted in CURRENCIES.values():
+            if sym in out:
+                continue
+            pts = db.closes(conn, sym)
+            if inverted:
+                pts = [(d, 1.0 / p) for d, p in pts if p]
+            if pts:
+                out[sym] = pts
+        return out
+    finally:
+        conn.close()
+
+
+def _currency(code, etf_series, event_date):
+    """The country's currency against the dollar over the fund's four windows (see CURRENCY_NOTE)."""
+    if code not in CURRENCIES:
+        return {"status": "none", "detail": "The US dollar is the base currency, so there is no exchange rate to show."}
+    ccy, sym, _ = CURRENCIES[code]
+    fx = _fx_series().get(sym)
+    if not fx:
+        return {"status": "unavailable", "code": ccy, "detail": "No %s exchange-rate history is loaded." % ccy}
+    base, ends = metrics.window_dates(etf_series, event_date)
+    moves = [metrics.move_between(fx, base, end, FX_END_SLACK_DAYS) for end in ends]
+    vol = metrics.typical_daily_vol(fx, event_date)
+    zs = [metrics.unusualness(m, vol, k) for m, k in zip(moves, metrics.WINDOW_OFFSETS)]
+    return {"status": "ok", "code": ccy, "symbol": sym, "vol": vol, "moves": moves, "z": zs, "detail": CURRENCY_NOTE}
 
 
 HOLDINGS_CAVEAT = (
@@ -196,6 +237,7 @@ def reaction_payload(event_id, code, holdings=True):
         **country,
         "event": {k: full[k] for k in ("id", "date", "title")},
         "contributors": contrib,
+        "currency": _currency(country["code"], _series()[country["code"]], full["date"]),
         "explanation": explanation,
         "method_note": METHOD_NOTE,
     }

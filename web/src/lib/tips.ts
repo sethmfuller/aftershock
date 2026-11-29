@@ -28,6 +28,8 @@ export const TIPS = {
     'Written only from the evidence shown (the move, the contributors and the source headlines). It is labelled likely cause, possible cause or no clear cause, and nothing is stated as a cause without evidence.',
   contributors:
     'Each holding\'s fund weight × its own price move over the selected window, in percentage points of the fund. Only holdings with price data are included and the list will not add up to the fund\'s move.',
+  currency:
+    'The country\'s currency against the US dollar over the same dates as the fund\'s windows. A rise means the currency strengthened. Currencies trade around the clock, so these are daily closes, not US-hours closes.',
   etf:
     'Countries are represented by a US-listed ETF that holds that market. It trades in US hours, so Asian and European reactions can land a day early or late.',
 } as const;
