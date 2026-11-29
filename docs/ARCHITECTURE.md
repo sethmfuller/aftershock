@@ -143,7 +143,7 @@ The API uses in-process `lru_cache` for computed events, price series and holdin
 - **Attribution does not sum to the ETF move.** Company moves use home-exchange closes in local currency; the ETF is in US dollars and trades in US hours. The UI states this.
 - **Licensing.** Holdings come from SEC Form N-PORT, which the SEC allows to be copied and redistributed with citation. The iShares files are for personal use only and are never published. Yahoo's endpoint is unofficial and free data tiers are non-commercial; the owner accepted that risk on 2026-11-28. OpenFIGI's ticker field is not clearly covered by its terms; it is used to build price symbols and is not shown.
 - **Coverage.** Holdings are loaded for all 23 funds (SPY's United States uses the iShares Core S&P 500 ETF), top 10 holdings each get prices; India (2 of 10) and Saudi Arabia (0 of 10) have symbol gaps. N-PORT is quarterly; each event uses the fund's latest report dated before it (see DESIGN.md section 6). Explanations have not been generated yet.
-- **Events.** Eight events; dates, notes and source links verified by the owner on 2026-11-28. Any new source is marked unchecked until a person verifies it.
+- **Events.** Eleven events; dates, notes and source links verified by the owner (e1 to e8 on 2026-11-28, e9 to e11 on 2026-11-29). Any new source is marked unchecked until a person verifies it.
 
 ## 9. Testing and quality gates
 

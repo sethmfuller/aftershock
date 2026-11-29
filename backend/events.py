@@ -1,7 +1,7 @@
 """Curated events. Dates are the first trading day the market could react (US calendar).
 
-The owner verified e1 to e8 (dates, notes) and their sources on 2026-11-28. e9 to e11 were added
-on 2026-11-29 and are not yet verified.
+The owner verified e1 to e8 (dates, notes) and their sources on 2026-11-28, and e9 to e11
+(added 2026-11-29) on 2026-11-29.
 """
 def src(outlet, title, url, date=None, checked=False):
     """A linked source for an event. `checked` is True only once a person has opened the link
@@ -53,22 +53,21 @@ SOURCES = {
         src("PBS NewsHour", "Nvidia board unanimously reinstates Jensen Huang as CEO and chairman", "https://www.pbs.org/newshour/nation/nvidia-board-unanimously-reinstates-jensen-huang-as-ceo-and-chairman", checked=True),
         src("CBS News", "Nvidia reinstates Jensen Huang as CEO", "https://www.cbsnews.com/news/nvidia-reinstates-jensen-huang-ceo/", checked=True),
     ],
-    # e9 to e11 were added 2026-11-29 from web search results. The links have not been opened
-    # by a person yet, so they stay unchecked (the UI says "not yet checked").
+    # e9 to e11 were added 2026-11-29; the owner verified their dates, notes and links the same day.
     "e9": [
-        src("Times of Israel", "Tel Aviv shares plunge amid fears of prolonged war", "https://www.timesofisrael.com/tel-aviv-shares-plunge-amid-fears-of-prolonged-war/"),
-        src("Bloomberg", "Stocks sink across Mideast as Israel goes to war with Hamas", "https://www.bloomberg.com/news/articles/2023-10-08/mideast-stocks-drop-as-israel-declares-war-after-hamas-attack", "2023-10-08"),
-        src("Globes", "Tel Aviv stocks fall steeply after delayed opening", "https://en.globes.co.il/en/article-1001459607"),
+        src("Times of Israel", "Tel Aviv shares plunge amid fears of prolonged war", "https://www.timesofisrael.com/tel-aviv-shares-plunge-amid-fears-of-prolonged-war/", checked=True),
+        src("Bloomberg", "Stocks sink across Mideast as Israel goes to war with Hamas", "https://www.bloomberg.com/news/articles/2023-10-08/mideast-stocks-drop-as-israel-declares-war-after-hamas-attack", "2023-10-08", checked=True),
+        src("Globes", "Tel Aviv stocks fall steeply after delayed opening", "https://en.globes.co.il/en/article-1001459607", checked=True),
     ],
     "e10": [
-        src("Invezz", "Turkey's markets plunge on the arrest of Erdogan's rival Ekrem Imamoglu, lira hits record low", "https://invezz.com/news/2025/03/19/turkeys-markets-plunge-on-the-arrest-of-erdogans-rival-ekrem-imamoglu-lira-hits-record-low/", "2025-03-19"),
-        src("RTHK", "Turkish markets hit by arrest of Erdogan's rival", "https://news.rthk.hk/rthk/en/component/k2/1796448-20250319.htm", "2025-03-19"),
-        src("AGBI", "Istanbul mayor Imamoglu arrest, Turkey markets crash", "https://agbi.com/markets/2025/03/istanbul-mayor-imamoglu-arrest-turkey-markets-crash"),
+        src("Invezz", "Turkey's markets plunge on the arrest of Erdogan's rival Ekrem Imamoglu, lira hits record low", "https://invezz.com/news/2025/03/19/turkeys-markets-plunge-on-the-arrest-of-erdogans-rival-ekrem-imamoglu-lira-hits-record-low/", "2025-03-19", checked=True),
+        src("RTHK", "Turkish markets hit by arrest of Erdogan's rival", "https://news.rthk.hk/rthk/en/component/k2/1796448-20250319.htm", "2025-03-19", checked=True),
+        src("AGBI", "Istanbul mayor Imamoglu arrest, Turkey markets crash", "https://agbi.com/markets/2025/03/istanbul-mayor-imamoglu-arrest-turkey-markets-crash", checked=True),
     ],
     "e11": [
-        src("Al Jazeera", "Beijing crackdown sparks record slide in US-listed China stocks", "https://www.aljazeera.com/economy/2021/7/27/beijing-crackdown-sparks-record-slide-in-us-listed-china-stocks", "2021-07-27"),
-        src("Fortune", "China's new edtech restrictions prove its regulatory crackdown has few limits", "https://fortune.com/2021/07/27/china-edtech-regulatory-crackdown-limits-investor-stocks-plunge/", "2021-07-27"),
-        src("Daily Maverick", "China crackdown makes Hong Kong index world's biggest tech loser", "https://www.dailymaverick.co.za/article/2021-07-26-china-crackdown-makes-hong-kong-index-worlds-biggest-tech-loser.md", "2021-07-26"),
+        src("Al Jazeera", "Beijing crackdown sparks record slide in US-listed China stocks", "https://www.aljazeera.com/economy/2021/7/27/beijing-crackdown-sparks-record-slide-in-us-listed-china-stocks", "2021-07-27", checked=True),
+        src("Fortune", "China's new edtech restrictions prove its regulatory crackdown has few limits", "https://fortune.com/2021/07/27/china-edtech-regulatory-crackdown-limits-investor-stocks-plunge/", "2021-07-27", checked=True),
+        src("Daily Maverick", "China crackdown makes Hong Kong index world's biggest tech loser", "https://www.dailymaverick.co.za/article/2021-07-26-china-crackdown-makes-hong-kong-index-worlds-biggest-tech-loser.md", "2021-07-26", checked=True),
     ],
 }
 

@@ -71,6 +71,12 @@ class ApiTest(unittest.TestCase):
         self.assertTrue(r["sources"])
         self.assertTrue(all(x["checked"] is True and x["url"].startswith("https://") for x in r["sources"]))
 
+    def test_every_event_has_only_checked_sources(self):
+        from backend.events import EVENTS, SOURCES
+        for e in EVENTS:
+            self.assertTrue(SOURCES[e["id"]], e["id"])
+            self.assertTrue(all(x["checked"] is True for x in SOURCES[e["id"]]), e["id"])
+
     def test_country_and_404s(self):
         r = self.client.get("/api/events/e1/countries/jp")
         self.assertEqual(r.status_code, 200)
