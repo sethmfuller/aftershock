@@ -23,6 +23,9 @@ class FakeDoc:
     def set(self, data):
         self.coll.docs[self.id] = dict(data)
 
+    def delete(self):
+        self.coll.docs.pop(self.id, None)
+
 
 class FakeColl:
     def __init__(self):
@@ -33,6 +36,12 @@ class FakeColl:
 
     def stream(self):
         return [FakeSnap(i, d) for i, d in self.docs.items()]
+
+    def where(self, filter=None):
+        assert filter.op_string == "=="
+        out = FakeColl()
+        out.docs = {i: d for i, d in self.docs.items() if d.get(filter.field_path) == filter.value}
+        return out
 
 
 class FakeClient:
@@ -77,6 +86,24 @@ class FirestoreStoreTest(unittest.TestCase):
         self.assertEqual(self.s.holdings("XXX"), [])
         self.assertEqual(self.s.holdings_etfs(), ["EWJ"])
 
+    def test_holdings_kept_per_report_date(self):
+        base = {"name": "n", "source": "s"}
+        self.s.save_holdings("EWJ", "2024-05-31", [{"ticker": "A", "weight": 1.0, **base}])
+        self.s.save_holdings("EWJ", "2025-05-31", [{"ticker": "B", "weight": 2.0, **base}, {"ticker": "C", "weight": 3.0, **base}])
+        self.s.save_holdings("EWJ", "2024-05-31", [{"ticker": "A2", "weight": 1.5, **base}])  # replaces that date only
+        self.s.save_holdings("EWY", "2024-05-31", [{"ticker": "Z", "weight": 9.0, **base}])
+        self.assertEqual(self.s.holdings_dates("EWJ"), ["2024-05-31", "2025-05-31"])
+        self.assertEqual([h["ticker"] for h in self.s.holdings("EWJ")], ["C", "B"])  # latest report by default
+        self.assertEqual([h["ticker"] for h in self.s.holdings("EWJ", as_of="2024-05-31")], ["A2"])
+        self.assertEqual(self.s.holdings("EWJ", as_of="2020-01-01"), [])
+        reports = self.s.holdings_reports("EWJ")
+        self.assertEqual({d: [h["ticker"] for h in r] for d, r in reports.items()},
+                         {"2024-05-31": ["A2"], "2025-05-31": ["C", "B"]})
+        self.assertEqual(self.s.holdings_etfs(), ["EWJ", "EWY"])
+        self.s.replace_holdings("EWJ", [{"ticker": "N", "weight": 1.0, "as_of": "2026-01-31", **base}])
+        self.assertEqual(self.s.holdings_dates("EWJ"), ["2026-01-31"])
+        self.assertEqual(self.s.holdings_dates("EWY"), ["2024-05-31"])
+
     def test_explanation_roundtrip(self):
         self.assertIsNone(self.s.get_explanation("e1", "JP"))
         self.s.save_explanation("e1", "JP", {"hash": "h", "model": "m", "status": "ok", "label": "l",
@@ -97,7 +124,8 @@ class FirestoreStoreTest(unittest.TestCase):
         db.save_explanation(src, "e1", "JP", {"hash": "h", "model": "m", "status": "ok", "text": "t",
                                                "created_at": "2026-01-01T00:00:00Z"})
         counts = mig.migrate(src, self.s, out=lambda *_: None)
-        self.assertEqual(counts, {"symbols": 1, "price_rows": 2, "holdings_funds": 1, "holdings_rows": 1, "explanations": 1})
+        self.assertEqual(counts, {"symbols": 1, "price_rows": 2, "holdings_funds": 1, "holdings_reports": 1,
+                                  "holdings_rows": 1, "explanations": 1})
         self.assertEqual(db.closes(self.s, "X"), db.closes(src, "X"))
         self.assertEqual(db.holdings(self.s, "EWJ")[0]["weight"], 2.0)
         self.assertEqual(db.get_explanation(self.s, "e1", "JP")["created_at"], "2026-01-01T00:00:00Z")

@@ -96,6 +96,12 @@ class ReadTest(unittest.TestCase):
         self.assertEqual(got["EWJ"]["accession"], "A4")
         self.assertEqual([r["name"] for r in got["EWJ"]["rows"]], ["Amended"])
 
+    def test_read_reports_returns_every_report_oldest_first(self):
+        got = nport.read_reports(write_folder(make_tables()), ["EWJ", "EWY"])
+        self.assertEqual([(r["as_of"], r["accession"]) for r in got["EWJ"]], [("2026-04-30", "A1"), ("2026-05-31", "A2")])
+        self.assertEqual([r["as_of"] for r in got["EWY"]], ["2026-05-31"])
+        self.assertEqual(got["EWJ"][0]["rows"][0]["name"], "OLD REPORT")
+
     def test_parse_date(self):
         self.assertEqual(nport.parse_date("31-MAY-2026"), "2026-05-31")
         self.assertIsNone(nport.parse_date(""))
@@ -168,8 +174,10 @@ class ImportTest(unittest.TestCase):
                                "securityType": "Common Stock", "marketSector": "Equity"}]} for v in (j["idValue"] for j in jobs)]
 
         stored = import_nport.run(path, ["EWJ", "EWY", "EWT"], 1, target, post=post, out=lambda *_: None)
-        self.assertEqual(stored, {"EWJ": 3, "EWY": 1})
+        self.assertEqual(stored, {"EWJ": 2, "EWY": 1})  # EWJ has two reports (April and May)
         conn = db.connect(target)
+        self.assertEqual(db.holdings_dates(conn, "EWJ"), ["2026-04-30", "2026-05-31"])
+        self.assertEqual([r["name"] for r in db.holdings(conn, "EWJ", as_of="2026-04-30")], ["OLD REPORT"])
         rows = db.holdings(conn, "EWJ")
         self.assertEqual([r["name"] for r in rows], ["Toyota", "Sony", "No Isin Co"])
         self.assertEqual(rows[0]["yahoo_symbol"], "7203.T")  # top 1 only
@@ -224,6 +232,35 @@ class ImportTest(unittest.TestCase):
         res = import_nport.fetch_company_prices(conn, {"VOLVB.ST", "NOPE.T"}, Prov(), out=lambda *_: None, pause=0)
         self.assertEqual(res, {"VOLVB.ST": "VOLV-B.ST", "NOPE.T": "NOPE.T"})
         self.assertTrue(db.closes(conn, "VOLV-B.ST"))
+
+    def test_several_data_sets_keep_every_date_and_the_later_filing_wins(self):
+        def one_report(acc, report, filed, name, weight, isin):
+            return {
+                "SUBMISSION": tsv(SUB, [sub(acc, report, filed)]),
+                "FUND_REPORTED_INFO": tsv(INFO, [{"ACCESSION_NUMBER": acc, "SERIES_NAME": "iShares MSCI Japan ETF", "SERIES_ID": nport.FUNDS["EWJ"][0]}]),
+                "FUND_REPORTED_HOLDING": tsv(HOLD, [{"ACCESSION_NUMBER": acc, "HOLDING_ID": "1", "ISSUER_NAME": name, "PERCENTAGE": weight,
+                                                     "ASSET_CAT": "EC", "PAYOFF_PROFILE": "Long"}]),
+                "IDENTIFIERS": tsv(IDS, [{"HOLDING_ID": "1", "IDENTIFIERS_ID": "1", "IDENTIFIER_ISIN": isin}])}
+        sets = [write_folder(one_report("B1", "31-MAY-2024", "27-JUL-2024", "May 2024", "4", "JP0000000001")),
+                write_folder(one_report("B2", "31-AUG-2024", "27-OCT-2024", "Aug 2024", "5", "JP0000000002")),
+                write_folder(one_report("B3", "31-MAY-2024", "01-DEC-2024", "May 2024 amended", "6", "JP0000000001"))]
+        target = os.path.join(tempfile.mkdtemp(), "t.db")
+        asked = []
+
+        def post(jobs):
+            asked.extend(j["idValue"] for j in jobs)
+            return [{"data": [{"exchCode": "JT", "ticker": "7203", "securityType": "Common Stock", "marketSector": "Equity"}]} for _ in jobs]
+
+        stored = import_nport.run(sets, ["EWJ"], 1, target, post=post, out=lambda *_: None)
+        self.assertEqual(stored, {"EWJ": 2})  # the amendment replaces the May report; August stays
+        self.assertEqual(sorted(asked), ["JP0000000001", "JP0000000002"])  # each ISIN mapped once
+        conn = db.connect(target)
+        self.assertEqual(db.holdings_dates(conn, "EWJ"), ["2024-05-31", "2024-08-31"])
+        self.assertEqual(db.holdings(conn, "EWJ", as_of="2024-05-31")[0]["name"], "May 2024 amended")
+        # importing one data set again replaces only its own dates
+        import_nport.run(sets[1], ["EWJ"], 1, target, post=post, out=lambda *_: None)
+        self.assertEqual(db.holdings_dates(conn, "EWJ"), ["2024-05-31", "2024-08-31"])
+        self.assertEqual(db.holdings(conn, "EWJ", as_of="2024-05-31")[0]["name"], "May 2024 amended")
 
     def test_dry_run_writes_nothing(self):
         path = write_folder(make_tables())

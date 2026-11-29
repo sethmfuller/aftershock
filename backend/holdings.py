@@ -10,6 +10,7 @@ moves are in local currency while the ETF is in US dollars, so contributions are
 import csv
 import io
 import re
+from datetime import date
 import xml.etree.ElementTree as ET
 
 from . import metrics
@@ -118,6 +119,35 @@ def parse_holdings_csv(text, source):
                      "weight": weight, "exchange": exch or None, "yahoo_symbol": ysym or None,
                      "as_of": as_of, "source": source})
     return rows, as_of, skipped
+
+
+def pick_report(dates, event_date):
+    """Which stored report's weights to use for an event: (as_of, gap_days).
+
+    dates: report dates ('YYYY-MM-DD', or '' when unknown), any order. Uses the latest report dated on or
+    before the event, so the weights are what the fund held before the event moved prices; gap_days is how
+    many days before the event that report is (>= 0). If every report is dated after the event, uses the
+    earliest one and gap_days is negative (days after the event). A report of unknown date is used only
+    when it is the only one (gap_days None). Returns (None, None) when there are no reports.
+    """
+    known = sorted(d for d in dates if d)
+    if not known:
+        return ("", None) if dates else (None, None)
+    before = [d for d in known if d <= event_date]
+    as_of = before[-1] if before else known[0]
+    gap = (date.fromisoformat(event_date) - date.fromisoformat(as_of)).days
+    return as_of, gap
+
+
+def gap_text(days):
+    """'12 days', '3 months' or '2.5 years' for a gap in days (always positive)."""
+    days = abs(days)
+    if days < 60:
+        return "%d day%s" % (days, "" if days == 1 else "s")
+    months = round(days / 30.44)
+    if months < 24:
+        return "%d months" % months
+    return "%.1f years" % (days / 365.25)
 
 
 def contributors(holdings, series_by_symbol, event_date, window, top=5):

@@ -3,7 +3,7 @@
 
     python3 scripts/migrate_to_firestore.py firestore://PROJECT_ID [--source data/aftershock.db] [--dry-run]
 
-Copies prices (adj_close only), holdings and explanations. The fetch log is not copied. Uses your
+Copies prices (adj_close only), every holdings report of every fund, and explanations. The fetch log is not copied. Uses your
 application-default credentials (see docs/RUNNING.md). Re-running overwrites documents with the
 local data, so run it only while the local file is the newer copy.
 """
@@ -19,7 +19,7 @@ from backend import db  # noqa: E402
 
 def migrate(source, dest, out=print):
     """Copy everything from store `source` to store `dest`; returns counts."""
-    counts = {"symbols": 0, "price_rows": 0, "holdings_funds": 0, "holdings_rows": 0, "explanations": 0}
+    counts = {"symbols": 0, "price_rows": 0, "holdings_funds": 0, "holdings_reports": 0, "holdings_rows": 0, "explanations": 0}
     for sym in source.symbols():
         pts = source.closes(sym)
         dest.upsert_prices(sym, [{"date": d, "adj_close": v} for d, v in pts])
@@ -27,11 +27,13 @@ def migrate(source, dest, out=print):
         counts["price_rows"] += len(pts)
         out("prices   %-8s %5d rows" % (sym, len(pts)))
     for etf in source.holdings_etfs():
-        rows = source.holdings(etf)
-        dest.replace_holdings(etf, rows)
+        reports = source.holdings_reports(etf)
+        for as_of, rows in reports.items():
+            dest.save_holdings(etf, as_of, rows)
+            counts["holdings_reports"] += 1
+            counts["holdings_rows"] += len(rows)
         counts["holdings_funds"] += 1
-        counts["holdings_rows"] += len(rows)
-        out("holdings %-8s %5d rows" % (etf, len(rows)))
+        out("holdings %-8s %3d reports" % (etf, len(reports)))
     for row in source.all_explanations():
         dest.save_explanation(row["event_id"], row["country"], {
             "hash": row["input_hash"], "model": row["model"], "status": row["status"], "label": row["label"],

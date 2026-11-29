@@ -37,10 +37,20 @@ def _series():
 
 HOLDINGS_CAVEAT = (
     "Company moves use each company's home-exchange closes, which can be offset by a day from the "
-    "US-listed ETF, so contributions may not add up to the ETF's move. Weights come from the fund's "
-    "quarterly SEC filing (Form N-PORT), so they are a few months old and not as of the event date, "
-    "and local-currency moves are not converted to US dollars."
+    "US-listed ETF, so contributions may not add up to the ETF's move. "
+    "Local-currency moves are not converted to US dollars."
 )
+
+
+def _weights_note(as_of, gap_days):
+    """One sentence on how far the weights are from the event date; funds report holdings quarterly."""
+    if gap_days is None:
+        return "The date of these weights is unknown."
+    if gap_days >= 0:
+        return ("Weights are from the fund's SEC filing for %s, %s before the event, not as of the event date." %
+                (as_of, holdings_mod.gap_text(gap_days)))
+    return ("No SEC filing from before this event is loaded, so these weights are from %s, %s after the event; "
+            "the fund's holdings may have been quite different at the time." % (as_of, holdings_mod.gap_text(gap_days)))
 
 
 HOLDINGS_HIDDEN = "Company contributions are not shown in this release."
@@ -48,37 +58,41 @@ HOLDINGS_HIDDEN = "Company contributions are not shown in this release."
 
 @lru_cache(maxsize=1)
 def _holdings_data():
-    """({etf: [holdings]}, {yahoo_symbol: series}) for ETFs that have holdings loaded."""
+    """({etf: {report date: [holdings]}}, {yahoo_symbol: series}) for ETFs that have holdings loaded."""
     conn = db.connect(_db_path())
     try:
         by_etf, series = {}, {}
         for _, _, etf in COUNTRIES:
-            rows = db.holdings(conn, etf)
-            if rows:
-                by_etf[etf] = rows
-                for h in rows:
-                    sym = h["yahoo_symbol"]
-                    if sym and sym not in series:
-                        pts = db.closes(conn, sym)
-                        if pts:  # a symbol with no prices must not count as covered
-                            series[sym] = pts
+            reports = conn.holdings_reports(etf)
+            if reports:
+                by_etf[etf] = reports
+                for rows in reports.values():
+                    for h in rows:
+                        sym = h["yahoo_symbol"]
+                        if sym and sym not in series:
+                            pts = db.closes(conn, sym)
+                            if pts:  # a symbol with no prices must not count as covered
+                                series[sym] = pts
         return by_etf, series
     finally:
         conn.close()
 
 
 def _contributors(etf, event_date):
+    """Contributors using the fund's latest stored report dated on or before the event."""
     by_etf, series = _holdings_data()
-    rows = by_etf.get(etf)
-    if not rows:
+    reports = by_etf.get(etf)
+    if not reports:
         return {"status": "unavailable", "items": [], "detail": "No holdings file loaded for %s." % etf}
+    as_of, gap = holdings_mod.pick_report(list(reports), event_date)
+    rows = reports[as_of]
     per_window = [holdings_mod.contributors(rows, series, event_date, w) for w in range(len(metrics.WINDOW_OFFSETS))]
     if not any(per_window):
         return {"status": "unavailable", "items": [], "detail": "Holdings are loaded for %s but company prices are not." % etf}
     return {
-        "status": "ok", "by_window": per_window, "as_of": rows[0]["as_of"], "source": rows[0]["source"],
+        "status": "ok", "by_window": per_window, "as_of": as_of or None, "source": rows[0]["source"],
         "covered_weight": sum(h["weight"] for h in rows if h["yahoo_symbol"] in series),
-        "detail": HOLDINGS_CAVEAT,
+        "detail": _weights_note(as_of, gap) + " " + HOLDINGS_CAVEAT,
     }
 
 

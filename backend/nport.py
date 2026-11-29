@@ -90,41 +90,43 @@ def _num(text):
         return None
 
 
-def read_holdings(path, etfs=None):
-    """Latest equity holdings of each fund in the data set.
+def read_reports(path, etfs=None):
+    """Every equity-holdings report of each fund in the data set, oldest first.
 
-    Returns {etf: {"as_of", "filed", "accession", "series_name", "rows": [...]}} for funds found; funds with
+    Returns {etf: [{"as_of", "filed", "accession", "series_name", "rows": [...]}, ...]} for funds found; funds with
     no filing in this data set are left out. A row is {"id", "isin", "cusip", "name", "weight"} where weight is the
     percent of the fund's net assets and id is the ISIN (or CUSIP, or name when neither is filed).
-    Only long common-stock positions are kept; cash, derivatives and other lines are dropped. For each fund the
-    filing with the latest report date is used (ties: the latest filing date, so an amendment wins).
+    Only long common-stock positions are kept; cash, derivatives and other lines are dropped. A data set normally
+    holds one report per fund; if two reports share a report date, the one with the later filing date is used, so an
+    amendment wins.
     """
     wanted = {FUNDS[e][0]: e for e in (etfs or FUNDS)}
     subs = {r["ACCESSION_NUMBER"]: r for r in _rows(path, "SUBMISSION")}
-    best = {}  # etf -> (report_date, filing_date, accession, series_name)
+    best = {}  # (etf, report_date) -> (filing_date, accession, series_name)
     for r in _rows(path, "FUND_REPORTED_INFO"):
         etf = wanted.get(r["SERIES_ID"])
         s = subs.get(r["ACCESSION_NUMBER"])
-        if not etf or not s:
+        as_of = parse_date(s["REPORT_DATE"]) if s else None
+        if not etf or not as_of:
             continue
-        key = (parse_date(s["REPORT_DATE"]) or "", parse_date(s["FILING_DATE"]) or "", r["ACCESSION_NUMBER"])
-        if etf not in best or key > best[etf][:3]:
-            best[etf] = key + (r["SERIES_NAME"],)
-    by_acc = {v[2]: e for e, v in best.items()}
-    holdings, hold_ids = {e: [] for e in best}, {}
+        key = (parse_date(s["FILING_DATE"]) or "", r["ACCESSION_NUMBER"])
+        if (etf, as_of) not in best or key > best[(etf, as_of)][:2]:
+            best[(etf, as_of)] = key + (r["SERIES_NAME"],)
+    by_acc = {v[1]: k for k, v in best.items()}
+    holdings, hold_ids = {k: [] for k in best}, {}
     for r in _rows(path, "FUND_REPORTED_HOLDING"):
-        etf = by_acc.get(r["ACCESSION_NUMBER"])
-        if etf and r["ASSET_CAT"] == "EC" and r["PAYOFF_PROFILE"] == "Long":
+        k = by_acc.get(r["ACCESSION_NUMBER"])
+        if k and r["ASSET_CAT"] == "EC" and r["PAYOFF_PROFILE"] == "Long":
             hold_ids[r["HOLDING_ID"]] = r
-            holdings[etf].append(r)
+            holdings[k].append(r)
     isin = {}
     for r in _rows(path, "IDENTIFIERS"):
         if r["HOLDING_ID"] in hold_ids and r["IDENTIFIER_ISIN"]:
             isin.setdefault(r["HOLDING_ID"], r["IDENTIFIER_ISIN"])
     out = {}
-    for etf, (as_of, filed, acc, series_name) in best.items():
+    for (etf, as_of), (filed, acc, series_name) in sorted(best.items()):
         merged = {}
-        for r in holdings[etf]:
+        for r in holdings[(etf, as_of)]:
             w = _num(r["PERCENTAGE"])
             if w is None:
                 continue
@@ -136,5 +138,11 @@ def read_holdings(path, etfs=None):
             else:
                 merged[key] = {"id": key, "isin": code, "cusip": cusip, "name": r["ISSUER_NAME"], "weight": w}
         rows = sorted(merged.values(), key=lambda x: -x["weight"])
-        out[etf] = {"as_of": as_of, "filed": filed, "accession": acc, "series_name": series_name, "rows": rows}
+        out.setdefault(etf, []).append(
+            {"as_of": as_of, "filed": filed, "accession": acc, "series_name": series_name, "rows": rows})
     return out
+
+
+def read_holdings(path, etfs=None):
+    """The latest report of each fund in the data set: {etf: report} (see read_reports)."""
+    return {etf: reports[-1] for etf, reports in read_reports(path, etfs).items()}

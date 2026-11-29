@@ -29,6 +29,9 @@ class ApiTest(unittest.TestCase):
             db.upsert_prices(conn, etf, rows)
         db.replace_holdings(conn, "EWJ", [
             {"ticker": "T1", "name": "Test Co", "weight": 10.0, "yahoo_symbol": "T1", "as_of": "2024-01-01", "source": "test"}])
+        for as_of, weight in (("2020-01-01", 7.0), ("2022-06-30", 5.0)):  # older reports of the same fund
+            db.save_holdings(conn, "EWJ", as_of, [
+                {"ticker": "T1", "name": "Test Co", "weight": weight, "yahoo_symbol": "T1", "source": "test"}])
         db.upsert_prices(conn, "T1", rows)
         conn.close()
         os.environ["AFTERSHOCK_DB"] = path
@@ -48,6 +51,16 @@ class ApiTest(unittest.TestCase):
             self.assertEqual(lf is None, e["fell"] == 0)
             if lf:
                 self.assertLess(lf["move"], 0)
+
+    def test_each_event_uses_the_report_before_it(self):
+        def jp(event):
+            c = self.client.get("/api/events/%s/countries/JP" % event).json()["contributors"]
+            return c["status"], c["by_window"][0][0]["weight"], c["as_of"], c["detail"]
+        self.assertEqual(jp("e5")[:3], ("ok", 7.0, "2020-01-01"))   # 2020-03-11
+        self.assertEqual(jp("e3")[:3], ("ok", 5.0, "2022-06-30"))   # 2022-09-23
+        status, weight, as_of, detail = jp("e1")                       # 2024-08-05
+        self.assertEqual((status, weight, as_of), ("ok", 10.0, "2024-01-01"))
+        self.assertIn("2024-01-01, 7 months before the event", detail)
 
     def test_event_detail(self):
         r = self.client.get("/api/events/e1").json()

@@ -211,10 +211,10 @@ When holdings and company prices exist for the country's fund (all 23 funds have
 | --- | --- | --- |
 | `status` | `"ok"` | |
 | `by_window` | array of 4 arrays | For each window (same order as `moves`), up to five companies ranked by absolute contribution. |
-| `as_of` | string or null | Report date of the N-PORT filing (YYYY-MM-DD). |
+| `as_of` | string or null | Report date of the N-PORT filing whose weights were used (YYYY-MM-DD): the fund's latest stored report dated on or before the event, or the earliest stored report if every one is later. |
 | `source` | string | Citation, for example "SEC Form N-PORT, iShares MSCI Japan ETF, filed 2026-07-27 (accession 0001004726-26-006437)". |
 | `covered_weight` | number | Percent of the fund's weight that has price data (about 8 to 74%, because only the top 10 holdings are priced and some symbols are missing). |
-| `detail` | string | Caveat: company moves use home-exchange closes, which can be offset by a day from the US-listed ETF, so contributions may not add up to the ETF's move; weights come from the fund's quarterly SEC filing (N-PORT), a few months old; local-currency moves are not converted to dollars. |
+| `detail` | string | Caveat: company moves use home-exchange closes, which can be offset by a day from the US-listed ETF, so contributions may not add up to the ETF's move; a first sentence says which filing the weights come from and how long before (or, if no earlier report is loaded, after) the event it is dated; local-currency moves are not converted to dollars. |
 
 Each company in `by_window[i]`:
 
@@ -270,15 +270,15 @@ Explanations describe the **event-day** move only, whichever window the client h
     "status": "ok",
     "by_window": [
       [
-        { "ticker": "8306", "name": "MITSUBISHI UFJ FINANCIAL GROUP", "weight": 4.38, "move": -17.84, "contribution": -0.78 },
+        { "ticker": "JP3633400001", "name": "Toyota Motor Corp", "weight": 5.95, "move": -13.66, "contribution": -0.81 },
         "... 4 more"
       ],
       "... 3 more windows"
     ],
-    "as_of": "2026-05-31",
-    "source": "SEC Form N-PORT, iShares MSCI Japan ETF, filed 2026-07-27 (accession 0001004726-26-006437)",
-    "covered_weight": 28.2,
-    "detail": "Company moves use each company's home-exchange closes, ..."
+    "as_of": "2024-05-31",
+    "source": "SEC Form N-PORT, iShares MSCI Japan ETF, filed 2024-07-26 (accession 0001752724-24-165578)",
+    "covered_weight": 26.6,
+    "detail": "Weights are from the fund's SEC filing for 2024-05-31, 2 months before the event, not as of the event date. Company moves use each company's home-exchange closes, ..."
   },
   "explanation": { "status": "unavailable", "detail": "No explanation has been generated for this country yet." },
   "method_note": "Countries are represented by US-listed ETFs, which trade in US hours. Asian and European reactions can appear a day late or early."

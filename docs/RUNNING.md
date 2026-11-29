@@ -72,21 +72,21 @@ No server is needed online. Export the data, build in static mode, then deploy:
 
 ## Holdings (company contributions)
 
-Contribution = fund weight x company move. Holdings come from SEC Form N-PORT, which is public information. Quarterly, about when a new data set appears:
+Contribution = fund weight x company move. Holdings come from SEC Form N-PORT, which is public information. Every quarter's report is kept, so an event uses the weights from the report before it. Import each new quarter when its data set appears, and import older quarters to cover older events (2019 Q4 onward; the SEC lists them all on the same page):
 
-1. In a browser open https://www.sec.gov/data-research/sec-markets-data/form-n-port-data-sets and download the newest quarter (a ZIP of about 440 MB). The SEC blocks scripted downloads. Keep it in its own folder, for example `~/Downloads/nport/`.
+1. In a browser open https://www.sec.gov/data-research/sec-markets-data/form-n-port-data-sets and download the quarters you want (each a ZIP of about 440 MB). The SEC blocks scripted downloads. Keep them together, for example in `~/Downloads/`.
 2. Read it and map symbols without writing anything, to check:
 
-        .venv/bin/python scripts/import_nport.py ~/Downloads/nport/2026q3_nport.zip --dry-run
+        .venv/bin/python scripts/import_nport.py ~/Downloads/2026q3_nport.zip --dry-run
 
 3. Import it, fetch the company prices, then copy to the cloud copy:
 
-        .venv/bin/python scripts/import_nport.py ~/Downloads/nport/2026q3_nport.zip --fetch-prices
+        .venv/bin/python scripts/import_nport.py ~/Downloads/20*_nport.zip --fetch-prices      # one or many data sets
         .venv/bin/python scripts/migrate_to_firestore.py firestore://aftershock-8ada2
 
-`DATASET` may be the ZIP or the extracted folder. Options: `--etf EWJ EWY` (only those funds), `--top N` (how many of the largest holdings get a price symbol, default 10), `--db`. Reading takes a few minutes, mapping about a minute (OpenFIGI allows 25 requests a minute) and fetching prices a few more. Each fund's stored holdings are replaced by its latest filing in the data set. Restart the API afterwards. A fund with no filing in the data set is reported and left unchanged.
+Each `DATASET` may be a ZIP or an extracted folder; the order does not matter. Options: `--etf EWJ EWY` (only those funds), `--top N` (how many of the largest holdings get a price symbol, default 10), `--db`. Reading takes about 1.5 minutes per data set, mapping a few minutes (OpenFIGI allows 25 requests a minute; each ISIN is mapped once across all data sets) and fetching prices about as long again (11 quarters, 336 ISINs and 312 symbols took about 15 minutes in all). Every report is stored per fund and report date: importing a data set replaces the same dates and keeps the others, and an amendment filed later replaces the original. Restart the API afterwards. A fund with no filing in a data set is reported and left unchanged. The migration copies every report to the `holding_reports` collection; the old `holdings` collection is no longer used and can be deleted once this version is deployed.
 
-The daily workflow keeps the company prices current (`fetch_history.py --with-holdings`). Only the weights need the quarterly import.
+The daily workflow keeps the company prices current (`fetch_history.py --with-holdings`). It refreshes only the companies in each fund's latest report, so older quarters' companies keep the history already stored. Only the weights need the quarterly import.
 
 The older importer (`scripts/import_holdings.py`, for a fund provider's own CSV or `.xls`) is for private use only: iShares terms do not allow publishing that data, and the deploy workflow refuses to publish any holding whose source is not SEC Form N-PORT.
 

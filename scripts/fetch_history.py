@@ -5,7 +5,7 @@ Usage:
   python3 scripts/fetch_history.py                  # all 23 ETFs, from 2019-01-01
   python3 scripts/fetch_history.py --symbols EWJ SPY
   python3 scripts/fetch_history.py --start 2015-01-01 --full   # ignore what is stored
-  python3 scripts/fetch_history.py --with-holdings  # also refresh the company stocks already priced (from import_holdings / import_nport)
+  python3 scripts/fetch_history.py --with-holdings  # also refresh the companies in each fund's latest holdings report
 Re-running is safe: it only fetches what is new (with a few days of overlap
 to pick up corrections) and upserts rows.
 """
@@ -56,13 +56,15 @@ def main(argv=None):
     ap.add_argument("--db", default=db.default_target(), help="SQLite path or firestore://PROJECT_ID (default: $AFTERSHOCK_DB or data/aftershock.db)")
     ap.add_argument("--full", action="store_true", help="refetch the whole range")
     ap.add_argument("--with-holdings", action="store_true",
-                    help="also refresh every stored symbol that is not a country ETF (the holdings' company prices)")
+                    help="also refresh the company stocks in each fund's latest holdings report (older reports' "
+                         "companies keep the history already stored)")
     args = ap.parse_args(argv)
     end = date.fromisoformat(args.end) if args.end else date.today()
     symbols = list(args.symbols)
     if args.with_holdings:
         conn = db.connect(args.db)
-        symbols += [s for s in conn.symbols() if s not in ALL_ETFS and s not in symbols]
+        for etf in conn.holdings_etfs():
+            symbols += sorted({h["yahoo_symbol"] for h in conn.holdings(etf) if h["yahoo_symbol"]} - set(symbols))
         conn.close()
     failures = run(symbols, date.fromisoformat(args.start), end, args.db, YahooChartProvider(), full=args.full)
     if failures:
