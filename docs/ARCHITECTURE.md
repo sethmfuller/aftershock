@@ -108,6 +108,8 @@ Public site (no server): `scripts/export_static.py` writes the API's responses t
 
 Automated deploy: `.github/workflows/deploy.yml` runs on every push to `main` (except docs), on weekdays at 22:30 UTC, and on demand. It runs the tests and type check, authenticates to Google Cloud with the `GCP_SERVICE_ACCOUNT` secret, fetches new prices into Firestore (scheduled and on-demand runs only), exports from Firestore (company contributions included), fails if any exported holding cites a source other than SEC Form N-PORT, builds, and deploys Hosting and the Firestore rules. The data therefore lives in Firestore and the code in git; the owner's computer is needed only to download a new N-PORT data set and import it (about quarterly), and to review.
 
+Pull requests: `.github/workflows/pr.yml` runs on every pull request to `main` and never deploys. It holds no secrets (code in a pull request could read them): one job runs the offline Python tests; the other installs, type-checks, downloads the data the live site already publishes (`scripts/fetch_published_data.py`), builds the static site and runs the Playwright browser tests (desktop and phone), keeping the report if something fails. So the browser tests see the live data, not Firestore; they are written not to depend on exact counts or on windows that fill in with time.
+
 The API uses in-process `lru_cache` for computed events, price series and holdings. That is correct for a single process and a read-mostly database, with these consequences:
 
 - After importing holdings or changing prices, **restart the API**.

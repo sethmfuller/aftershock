@@ -7,11 +7,17 @@
   let { events, selected, onpick }: { events: EventSummary[]; selected: string; onpick: (id: string) => void } = $props();
   const cats = ['All', 'Markets', 'Policy', 'Shocks'];
   let cat = $state('All');
-  const shown = $derived(events.filter((e) => cat === 'All' || e.cat === cat));
+  let query = $state('');
+  // Matches the title, category or date text (e.g. "tariff", "policy", "2024", "aug").
+  const shown = $derived.by(() => {
+    const q = query.trim().toLowerCase();
+    return events.filter((e) => (cat === 'All' || e.cat === cat) && (!q || `${e.title} ${e.cat} ${e.date} ${longDate(e.date)}`.toLowerCase().includes(q)));
+  });
 </script>
 
 <aside class="panel">
   <div class="label">World events</div>
+  <input class="search" type="search" placeholder="Search events" aria-label="Search events" bind:value={query} autocomplete="off" />
   <div class="chips">
     {#each cats as c}
       <button class="seg" aria-pressed={c === cat} onclick={() => (cat = c)}>{c}</button>
@@ -36,6 +42,8 @@
           <Tip text={TIPS.fellList}>{e.fell} of {e.countries} fell</Tip>{#if e.largest_fall}{' · '}<Tip text={TIPS.largestFall}>largest fall {e.largest_fall.code} {pct1(e.largest_fall.move)}</Tip>{/if}
         </span>
       </button>
+    {:else}
+      <div class="empty">No events match "{query}".</div>
     {/each}
   </div>
 </aside>
@@ -48,6 +56,9 @@
     .panel > .list { flex: 1 1 0; min-height: 0; overflow-y: auto; }
   }
   @media (max-width: 999px) { .panel { padding: 12px; } .card { padding: 14px; } }
+  .search { font: inherit; font-size: 14px; color: var(--text); background: var(--page); border: 1px solid var(--outline); border-radius: 4px; padding: 9px 10px; min-height: 40px; box-sizing: border-box; width: 100%; }
+  .search::placeholder { color: var(--muted); }
+  .search:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; }
   .chips .seg { padding: 6px 10px; min-height: 32px; }
   .list { display: flex; flex-direction: column; gap: 8px; }

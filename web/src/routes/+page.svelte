@@ -30,6 +30,24 @@
     { id: 'map', label: 'Reaction' },
     { id: 'country', label: 'Country' }
   ];
+  // Swipe left or right to move between the three panes on a phone. Ignored on desktop, for mostly
+  // vertical drags, and for drags that start inside something that scrolls sideways (the map, the tiles).
+  let swipe: { x: number; y: number } | null = null;
+  const narrow = () => window.matchMedia('(max-width: 999px)').matches;
+  function swipeStart(e: TouchEvent) {
+    const t = e.touches[0];
+    const inside = (e.target as HTMLElement).closest('.scroll, .wrap, input, select');
+    swipe = e.touches.length === 1 && narrow() && !inside ? { x: t.clientX, y: t.clientY } : null;
+  }
+  function swipeEnd(e: TouchEvent) {
+    if (!swipe) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - swipe.x, dy = t.clientY - swipe.y;
+    swipe = null;
+    if (Math.abs(dx) < 70 || Math.abs(dx) < 1.8 * Math.abs(dy)) return;
+    const i = TABS.findIndex((x) => x.id === tab) + (dx < 0 ? 1 : -1);
+    if (i >= 0 && i < TABS.length) goTab(TABS[i].id);
+  }
   const goTab = (t: Tab) => { tab = t; window.scrollTo({ top: 0 }); };
 
   const toggleTips = () => prefs.setHelpTips(!prefs.helpTips);
@@ -156,7 +174,8 @@
       <div class="sk a"></div><div class="sk b"></div><div class="sk c"></div>
     </div>
   {:else}
-    <div class="cols">
+    <!-- svelte-ignore a11y_no_static_element_interactions -->
+    <div class="cols" ontouchstart={swipeStart} ontouchend={swipeEnd}>
       <div class="pane" class:active={tab === 'events'}>
       <EventList {events} selected={eventId} onpick={(id) => { win = 0; load(id); goTab('map'); }} />
       </div>
