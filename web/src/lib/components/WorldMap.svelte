@@ -1,12 +1,13 @@
 <script lang="ts">
   import geo from '#lib/geo.json';
-  import type { CountryReaction } from '#lib/types.ts';
+  import type { CountryReaction, Epicentre } from '#lib/types.ts';
+  import { projectLatLon } from '#lib/geo.ts';
   import { fillFor, metricText, toneFor, type Mode } from '#lib/format.ts';
   import { SMALL_COUNTRIES } from '#lib/layout.ts';
   import { playShockwave } from '#lib/shockwave.ts';
 
-  let { eventId, magnitude = null, countries, win, mode, selected, zoomed, onpick, onzoomout }: {
-    eventId: string; magnitude?: number | null; countries: CountryReaction[]; win: number; mode: Mode; selected: string; zoomed: boolean;
+  let { eventId, magnitude = null, epicentre = null, countries, win, mode, selected, zoomed, onpick, onzoomout }: {
+    eventId: string; magnitude?: number | null; epicentre?: Epicentre | null; countries: CountryReaction[]; win: number; mode: Mode; selected: string; zoomed: boolean;
     onpick: (code: string, zoom: boolean) => void; onzoomout: () => void;
   } = $props();
 
@@ -30,24 +31,14 @@
   $effect(() => {
     if (zoomed && scroller) scroller.scrollTo({ left: (scroller.scrollWidth - scroller.clientWidth) / 2, behavior: 'smooth' });
   });
-  // Ripple: when an event loads, rings spread across the map from the country with the largest
-  // event-day move (vs normal, else raw) and each country fades in as the first ring reaches it.
-  // This is a visual only; it does not claim where the event began.
+  // Ripple: when an event loads, rings spread across the map from the event's curated epicentre
+  // (backend/events.py; the centre of the map when an event has none) and each country fades in as the
+  // first ring reaches it.
   const RING_SECONDS = 1.8;
-  const origin = $derived.by(() => {
-    let best = '';
-    let bestV = -1;
-    for (const c of countries) {
-      const v = Math.abs(c.z[0] ?? c.moves[0] ?? 0);
-      if (G[c.code] && v > bestV) { best = c.code; bestV = v; }
-    }
-    return best;
-  });
+  const origin = $derived<[number, number]>(epicentre ? projectLatLon(epicentre.lat, epicentre.lon) : [geo.W / 2, geo.H / 2]);
   const reveal = (code: string) => {
-    if (!origin || code === origin) return 0;
-    const [ox, oy] = G[origin].cen;
     const [x, y] = G[code].cen;
-    return (Math.hypot(x - ox, y - oy) / geo.W) * RING_SECONDS;
+    return (Math.hypot(x - origin[0], y - origin[1]) / geo.W) * RING_SECONDS;
   };
   // The ripple waits until the map is mostly on screen (half of it, or most of the viewport's height
   // when the map is taller than the screen); it restarts for each new event.
@@ -99,9 +90,9 @@
     return c;
   }
   $effect(() => {
-    if (!go || !canvasEl || !origin || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!go || !canvasEl || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const canvas = canvasEl;
-    const [ox, oy] = G[origin].cen;
+    const [ox, oy] = origin;
     let dead = false;
     let cancel: (() => void) | null = null;
     (async () => {
@@ -159,11 +150,9 @@
           onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && onpick(code, true)}
         />
       {/each}
-      {#if origin}
-        {#each [0, 1, 2] as i}
-          <circle class="ring" cx={G[origin].cen[0]} cy={G[origin].cen[1]} r="10" fill="none" stroke="#F2F3F5" stroke-width="1.5" vector-effect="non-scaling-stroke" style:animation-delay="{(i * 0.45).toFixed(2)}s" aria-hidden="true" />
-        {/each}
-      {/if}
+      {#each [0, 1, 2] as i}
+          <circle class="ring" cx={origin[0]} cy={origin[1]} r="10" fill="none" stroke="#F2F3F5" stroke-width="1.5" vector-effect="non-scaling-stroke" style:animation-delay="{(i * 0.45).toFixed(2)}s" aria-hidden="true" />
+      {/each}
       {/key}
     </g>
   </svg>

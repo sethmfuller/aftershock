@@ -112,7 +112,7 @@
 
   <div class="viz m2">
   {#if view === 'map'}
-    <WorldMap eventId={event.id} magnitude={event.magnitude} countries={cs} {win} {mode} {selected} {zoomed} {onpick} {onzoomout} />
+    <WorldMap eventId={event.id} magnitude={event.magnitude} epicentre={event.epicentre} countries={cs} {win} {mode} {selected} {zoomed} {onpick} {onzoomout} />
   {:else}
     <TileGrid countries={cs} {win} {mode} {selected} onpick={(c) => onpick(c, false)} />
   {/if}

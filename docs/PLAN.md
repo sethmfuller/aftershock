@@ -20,7 +20,7 @@ Clarified decisions:
 - FastAPI server (3 read-only endpoints) and SvelteKit app (list, map, tiles, country panel).
 - Holdings and contributions for all 23 countries from SEC Form N-PORT, every quarter kept (2019 Q4 to 2026 Q3, 623 reports; in Firestore), with company prices for the top 10 holdings of each report; each event uses the fund's latest report before it. India (2 of 10) and Saudi Arabia (0 of 10) have symbol gaps.
 - AI explanation pipeline with code checks. Built and tested with a fake client. No API key, so on 2026-11-29 34 answers were written by Claude Code in a session and stored through `--from-file`, with the same checks, after an audit that cut 40 drafts to 27, and 7 more for e12 and e13 were added under the same rules (see DESIGN.md section 7); the source is `data/explanations_claude_code.json` and the deploy workflow loads that file into Firestore on every run, so they reach the site when the pull request is merged. The same piece of work fixed company moves across holiday gaps (contributors now use the fund's dates; details in DESIGN.md section 6).
-- 78 offline tests; svelte-check clean.
+- 79 offline tests; svelte-check clean.
 - Static export, static-mode front end build and Firebase config (live at <https://aftershock-8ada2.web.app>).
 - Firestore store, migration script and GitHub Actions workflow (verified end to end; live).
 
@@ -64,7 +64,7 @@ Open items and limits: Yahoo could still start blocking GitHub's servers (the sc
 ### Stage 2: verify content before launch (you, with my help)
 
 - Done 2026-11-28 (you): all event dates, notes and source links verified and marked `checked`; price-data licensing risk accepted for the public site; the name "Aftershock" judged fine for now (superseded 2026-11-28: renamed Aftershock Earth, domain aftershock.earth, because aftershock.com is taken); the preview site looked good in a normal browser.
-- Still open: (done 2026-11-28: aftershock.earth registered at GoDaddy and connected to Firebase Hosting; A and TXT records set, the parked A record removed; the Firebase project id and web.app URL keep the old name); stronger primary sources (central bank, FDIC, WHO, White House, HM Treasury) would improve the evidence; events have short notes but no longer summaries; `npm run dev` in a normal browser is unconfirmed.
+- Still open: (done 2026-11-28: aftershock.earth registered at GoDaddy and connected to Firebase Hosting; A and TXT records set, the parked A record removed; the Firebase project id and web.app URL keep the old name); stronger primary sources (central bank, FDIC, WHO, White House, HM Treasury) would improve the evidence; events have short notes but no longer summaries; each event's epicentre (the map ripple's starting point, `EPICENTRES` in backend/events.py, drafted by Claude 2026-11-29: Tokyo, Washington, London, Kyiv, Geneva, Santa Clara, New York, southern Israel, Istanbul, Beijing; e13 is the least certain) needs your check, then set `checked=True`; `npm run dev` in a normal browser is unconfirmed.
 
 ### Stage 3: AI-curated events with your approval (planned, not started)
 
