@@ -3,9 +3,10 @@
   import type { CountryReaction } from '#lib/types.ts';
   import { fillFor, metricText, toneFor, type Mode } from '#lib/format.ts';
   import { SMALL_COUNTRIES } from '#lib/layout.ts';
+  import { playShockwave } from '#lib/shockwave.ts';
 
-  let { eventId, countries, win, mode, selected, zoomed, onpick, onzoomout }: {
-    eventId: string; countries: CountryReaction[]; win: number; mode: Mode; selected: string; zoomed: boolean;
+  let { eventId, magnitude = null, countries, win, mode, selected, zoomed, onpick, onzoomout }: {
+    eventId: string; magnitude?: number | null; countries: CountryReaction[]; win: number; mode: Mode; selected: string; zoomed: boolean;
     onpick: (code: string, zoom: boolean) => void; onzoomout: () => void;
   } = $props();
 
@@ -68,16 +69,66 @@
     io.observe(mapEl);
     return () => io.disconnect();
   });
+  // WebGL shockwave (shockwave.ts): once the ripple is armed, the map is drawn to a texture and a shader
+  // bends it around the rings, harder for a bigger magnitude. If WebGL is missing it never turns on and
+  // the CSS rings and fade-in above are what plays.
+  let svgEl: SVGSVGElement | undefined = $state();
+  let innerEl: HTMLElement | undefined = $state();
+  let canvasEl: HTMLCanvasElement | undefined = $state();
+  let fx = $state(false);
+  async function snapshot(): Promise<HTMLCanvasElement | null> {
+    if (!svgEl || !innerEl) return null;
+    const w = Math.min(1600, Math.round(innerEl.clientWidth * Math.min(window.devicePixelRatio || 1, 2)));
+    const h = Math.round((w * geo.H) / geo.W);
+    const clone = svgEl.cloneNode(true) as SVGSVGElement;
+    clone.querySelectorAll('.ring').forEach((n) => n.remove());
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+    clone.setAttribute('width', String(w));
+    clone.setAttribute('height', String(h));
+    const img = new Image();
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(clone));
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    c.getContext('2d')!.drawImage(img, 0, 0, w, h);
+    return c;
+  }
+  $effect(() => {
+    if (!go || !canvasEl || !origin || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const canvas = canvasEl;
+    const [ox, oy] = G[origin].cen;
+    let dead = false;
+    let cancel: (() => void) | null = null;
+    (async () => {
+      try {
+        const src = await snapshot();
+        if (dead || !src) return;
+        canvas.width = src.width;
+        canvas.height = src.height;
+        cancel = playShockwave({
+          canvas, source: src,
+          origin: [(view.k * ox + view.tx) / geo.W, (view.k * oy + view.ty) / geo.H],
+          heightOverWidth: geo.H / geo.W,
+          amp: 0.003 + 0.009 * Math.min(1, Math.max(0, (magnitude ?? 5) / 9)),
+          background: [0x1e / 255, 0x20 / 255, 0x24 / 255],
+          onDone: () => (fx = false)
+        });
+        fx = cancel !== null;
+      } catch { /* the CSS ripple is the fallback */ }
+    })();
+    return () => { dead = true; cancel?.(); fx = false; };
+  });
   // Name and value of the country under the pointer or keyboard focus.
   let hover = $state('');
   const hovered = $derived(byCode.get(hover));
   const selName = $derived(byCode.get(selected)?.name ?? '');
 </script>
 
-<div class="map" bind:this={mapEl}>
+<div class="map" class:fx bind:this={mapEl}>
   <div class="scroll" bind:this={scroller}>
-  <div class="inner">
-  <svg class:go viewBox="0 0 {geo.W} {geo.H}" role="img" aria-label="World map coloured by market reaction">
+  <div class="inner" bind:this={innerEl}>
+  <svg bind:this={svgEl} class:go viewBox="0 0 {geo.W} {geo.H}" role="img" aria-label="World map coloured by market reaction">
     <g class="scene" style:transform="translate({view.tx}px, {view.ty}px) scale({view.k})">
       <path d={geo.rest} fill="#2E3136" stroke="#1E2024" stroke-width="0.9" vector-effect="non-scaling-stroke" />
       {#key eventId}
@@ -110,6 +161,7 @@
       {/key}
     </g>
   </svg>
+  <canvas class="shock" bind:this={canvasEl} aria-hidden="true"></canvas>
   {#if !zoomed}
     {#each SMALL_COUNTRIES as code}
       {#if G[code] && byCode.get(code)}
@@ -144,6 +196,9 @@
   .ring { pointer-events: none; transform-box: fill-box; transform-origin: center; opacity: 0; display: none; animation: ring 1.8s linear both paused; }
   .go .land, .go .ring { animation-play-state: running; }
   .go .ring { display: block; }
+  .shock { display: none; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .fx .shock { display: block; }
+  .fx .ring { display: none; }
   @keyframes ring { 0% { transform: scale(0.2); opacity: 0.9; } 100% { transform: scale(110); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) { .land, .ring { animation: none; } .ring, .go .ring { display: none; } }
   .scene { transform-origin: 0 0; transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
