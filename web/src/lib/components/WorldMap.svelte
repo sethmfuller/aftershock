@@ -2,6 +2,7 @@
   import geo from '#lib/geo.json';
   import type { CountryReaction, Epicentre } from '#lib/types.ts';
   import { projectLatLon } from '#lib/geo.ts';
+  import { whenMostlyVisible } from '#lib/visible.ts';
   import { fillFor, metricText, toneFor, type Mode } from '#lib/format.ts';
   import { SMALL_COUNTRIES } from '#lib/layout.ts';
   import { playShockwave } from '#lib/shockwave.ts';
@@ -48,17 +49,7 @@
   $effect(() => {
     const id = eventId;
     if (!mapEl) return;
-    if (typeof IntersectionObserver === 'undefined') { seen = id; return; }
-    const io = new IntersectionObserver(
-      (entries) => {
-        const e = entries[entries.length - 1];
-        const tall = e.rootBounds ? e.intersectionRect.height >= 0.6 * e.rootBounds.height : false;
-        if (e.isIntersecting && (e.intersectionRatio >= 0.5 || tall)) { seen = id; io.disconnect(); }
-      },
-      { threshold: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1] }
-    );
-    io.observe(mapEl);
-    return () => io.disconnect();
+    return whenMostlyVisible(mapEl, () => (seen = id));
   });
   // WebGL shockwave (shockwave.ts): once the ripple is armed, the map is drawn to a texture and a shader
   // bends it around the rings, harder for a bigger magnitude. If WebGL is missing it never turns on and

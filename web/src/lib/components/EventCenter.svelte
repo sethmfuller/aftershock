@@ -4,6 +4,7 @@
   import { TIPS } from '#lib/tips.ts';
   import Tip from './Tip.svelte';
   import WorldMap from './WorldMap.svelte';
+  import { whenMostlyVisible } from '#lib/visible.ts';
   import TileGrid from './TileGrid.svelte';
 
   let { event, win, mode, view, selected, zoomed, onwin, onmode, onview, onpick, onzoomout }: {
@@ -33,6 +34,17 @@
   // Windows end on trading-day offsets 0, 1, 5 and 21 from the event day.
   const WIN_OFFSETS = [0, 1, 5, 21];
   const tr = $derived(event.world_trace);
+  // The world trace draws itself left to right, like a seismograph pen, once it is mostly on screen;
+  // the window marks appear as the pen passes them and the event-day mark pulses. Replays per event.
+  const DRAW_SECONDS = 1.4;
+  let traceEl: HTMLElement | undefined = $state();
+  let traceSeen = $state('');
+  const drawing = $derived(traceSeen === event.id);
+  $effect(() => {
+    const id = event.id;
+    if (!traceEl) return;
+    return whenMostlyVisible(traceEl, () => (traceSeen = id));
+  });
   const markX = (off: number) => {
     const i = tr.findIndex((p) => p.offset === off);
     return i < 0 ? null : (i / (tr.length - 1)) * 100;
@@ -79,21 +91,25 @@
     </div>
   </div>
 
-  <div class="trace m5">
+  <div class="trace m5" bind:this={traceEl}>
     <div class="tracehead label"><span><Tip text={TIPS.worldAftershock}>World aftershock</Tip></span><span><Tip text={TIPS.normalSwing}>Average size of move across {n} countries (x normal swing)</Tip></span></div>
-    <div class="plot">
+    {#key event.id}
+    <div class="plot" class:draw={drawing} style:--draw="{DRAW_SECONDS}s">
       <svg viewBox="0 0 600 72" preserveAspectRatio="none" role="img" aria-label="Average size of market moves around the event">
         <line x1="0" y1="36" x2="600" y2="36" stroke="#3A3D44" vector-effect="non-scaling-stroke" />
         <polygon points={envelopePoints(tr, 600, 72, 4)} fill="#3B82F6" fill-opacity="0.35" stroke="#3B82F6" stroke-width="1.5" vector-effect="non-scaling-stroke" />
       </svg>
+      <span class="pen" aria-hidden="true"></span>
       {#each WIN_OFFSETS as off, i}
         {@const x = markX(off)}
         {#if x != null}
-          <div class="mark" class:on={i === win} style:left="{x}%"></div>
-          <span class="marklabel" class:on={i === win} style:left="{x}%" style:top="{i % 2 ? 88 : 74}px" style:transform="translateX({i === 3 ? '-100%' : '0'})">{event.windows[i]}</span>
+          <div class="mark" class:on={i === win} style:left="{x}%" style:--x={x}></div>
+          {#if off === 0}<span class="evdot" style:left="{x}%" style:--x={x} aria-hidden="true"></span>{/if}
+          <span class="marklabel" class:on={i === win} style:--x={x} style:left="{x}%" style:top="{i % 2 ? 88 : 74}px" style:transform="translateX({i === 3 ? '-100%' : '0'})">{event.windows[i]}</span>
         {/if}
       {/each}
     </div>
+    {/key}
   </div>
 
   <div class="controls m1">
@@ -156,6 +172,20 @@
   .mark.on { border-color: var(--accent); }
   .marklabel { position: absolute; top: 74px; white-space: nowrap; font-family: var(--mono); font-size: 10px; color: var(--muted); }
   .marklabel.on { color: var(--accent); }
+  /* Self-drawing trace (see the script). Everything waits, paused, until .draw is set. */
+  .plot svg { clip-path: inset(0 100% 0 0); animation: draw var(--draw) linear both paused; }
+  @keyframes draw { to { clip-path: inset(0 0 0 0); } }
+  .pen { position: absolute; top: 0; left: 0; width: 2px; height: 72px; margin-left: -1px; background: var(--accent); border-radius: 1px; opacity: 0; pointer-events: none; animation: pen var(--draw) linear both paused; }
+  @keyframes pen { 0% { left: 0; opacity: 1; } 90% { opacity: 1; } 100% { left: 100%; opacity: 0; } }
+  .mark, .marklabel { animation: markin 0.3s ease-out both paused; animation-delay: calc(var(--x) * var(--draw) / 100); }
+  @keyframes markin { from { opacity: 0; } to { opacity: 1; } }
+  .evdot { position: absolute; top: 36px; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: var(--accent); opacity: 0; pointer-events: none; animation: evpulse 0.9s ease-out both paused; animation-delay: calc(var(--x) * var(--draw) / 100); }
+  @keyframes evpulse { 0% { opacity: 1; transform: scale(0.6); box-shadow: 0 0 0 0 rgba(59, 130, 246, 0.6); } 100% { opacity: 0; transform: scale(1); box-shadow: 0 0 0 14px rgba(59, 130, 246, 0); } }
+  .draw svg, .draw .pen, .draw .mark, .draw .marklabel, .draw .evdot { animation-play-state: running; }
+  @media (prefers-reduced-motion: reduce) {
+    .plot svg, .mark, .marklabel { animation: none; clip-path: none; }
+    .pen, .evdot { display: none; }
+  }
   .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 8px; }
   .controls .label { margin-right: 4px; }
   .right { flex: 1 0 100%; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
