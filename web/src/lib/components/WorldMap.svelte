@@ -4,8 +4,8 @@
   import { fillFor, metricText, toneFor, type Mode } from '#lib/format.ts';
   import { SMALL_COUNTRIES } from '#lib/layout.ts';
 
-  let { countries, win, mode, selected, zoomed, onpick, onzoomout }: {
-    countries: CountryReaction[]; win: number; mode: Mode; selected: string; zoomed: boolean;
+  let { eventId, countries, win, mode, selected, zoomed, onpick, onzoomout }: {
+    eventId: string; countries: CountryReaction[]; win: number; mode: Mode; selected: string; zoomed: boolean;
     onpick: (code: string, zoom: boolean) => void; onzoomout: () => void;
   } = $props();
 
@@ -29,6 +29,25 @@
   $effect(() => {
     if (zoomed && scroller) scroller.scrollTo({ left: (scroller.scrollWidth - scroller.clientWidth) / 2, behavior: 'smooth' });
   });
+  // Ripple: when an event loads, rings spread across the map from the country with the largest
+  // event-day move (vs normal, else raw) and each country fades in as the first ring reaches it.
+  // This is a visual only; it does not claim where the event began.
+  const RING_SECONDS = 1.8;
+  const origin = $derived.by(() => {
+    let best = '';
+    let bestV = -1;
+    for (const c of countries) {
+      const v = Math.abs(c.z[0] ?? c.moves[0] ?? 0);
+      if (G[c.code] && v > bestV) { best = c.code; bestV = v; }
+    }
+    return best;
+  });
+  const reveal = (code: string) => {
+    if (!origin || code === origin) return 0;
+    const [ox, oy] = G[origin].cen;
+    const [x, y] = G[code].cen;
+    return (Math.hypot(x - ox, y - oy) / geo.W) * RING_SECONDS;
+  };
   // Name and value of the country under the pointer or keyboard focus.
   let hover = $state('');
   const hovered = $derived(byCode.get(hover));
@@ -41,9 +60,11 @@
   <svg viewBox="0 0 {geo.W} {geo.H}" role="img" aria-label="World map coloured by market reaction">
     <g class="scene" style:transform="translate({view.tx}px, {view.ty}px) scale({view.k})">
       <path d={geo.rest} fill="#2E3136" stroke="#1E2024" stroke-width="0.9" vector-effect="non-scaling-stroke" />
+      {#key eventId}
       {#each order as code (code)}
         {@const c = byCode.get(code)!}
         <path
+          class="land" style:animation-delay="{reveal(code).toFixed(2)}s"
           d={G[code].d}
           fill={fillFor(value(c), mode)}
           stroke={code === selected ? '#F2F3F5' : '#1E2024'}
@@ -61,6 +82,12 @@
           onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && onpick(code, true)}
         />
       {/each}
+      {#if origin}
+        {#each [0, 1, 2] as i}
+          <circle class="ring" cx={G[origin].cen[0]} cy={G[origin].cen[1]} r="10" fill="none" stroke="#F2F3F5" stroke-width="1.5" vector-effect="non-scaling-stroke" style:animation-delay="{(i * 0.45).toFixed(2)}s" aria-hidden="true" />
+        {/each}
+      {/if}
+      {/key}
     </g>
   </svg>
   {#if !zoomed}
@@ -91,6 +118,12 @@
   .inner { position: relative; aspect-ratio: 1000 / 520; }
   @media (max-width: 700px) { .inner { min-width: 780px; } .dot { width: 16px; height: 16px; margin: -8px 0 0 -8px; } .dot::after { content: ''; position: absolute; inset: -10px; } .tag { flex-wrap: wrap; max-width: 55%; gap: 2px 8px; } .map .out { top: auto; bottom: 10px; } }
   svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  /* Ripple (see the script): countries start dim and fade up in turn; three rings expand and fade. */
+  .land { animation: reveal 0.5s ease-out both; }
+  @keyframes reveal { from { opacity: 0.15; } to { opacity: 1; } }
+  .ring { pointer-events: none; transform-box: fill-box; transform-origin: center; opacity: 0; animation: ring 1.8s linear both; }
+  @keyframes ring { 0% { transform: scale(0.2); opacity: 0.9; } 100% { transform: scale(110); opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) { .land, .ring { animation: none; } .ring { display: none; } }
   .scene { transform-origin: 0 0; transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
   path[role='button'] { cursor: pointer; outline: none; }
   path[role='button']:focus-visible { stroke: #fff; stroke-width: 2; }
