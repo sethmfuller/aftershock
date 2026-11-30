@@ -82,14 +82,15 @@ SOURCES = {
     ],
 }
 
-def epi(place, lat, lon, checked=False):
+def epi(place, lat, lon, checked=True):
     """Where an event happened, for the map's ripple. A place and its coordinates (degrees), drafted
-    from the event itself; `checked` is True only once the owner has confirmed it."""
+    from the event itself; `checked` is True once the owner has confirmed it (the default, since all current ones are checked;
+    pass checked=False for a new one)."""
     return {"place": place, "lat": lat, "lon": lon, "checked": checked}
 
 
-# Drafted by Claude on 2026-11-29 from each event's title and sources; the owner has NOT checked them.
-# e13 is the least certain: the sell-off was in US tech stocks, but Taiwan fell further that day.
+# Drafted by Claude on 2026-11-29 from each event's title and sources; the owner checked them the same day.
+# New epicentres should pass checked=False until the owner confirms them.
 EPICENTRES = {
     "e1": epi("Tokyo, Japan (yen and Bank of Japan)", 35.68, 139.69),
     "e2": epi("Washington, DC, US", 38.90, -77.04),
