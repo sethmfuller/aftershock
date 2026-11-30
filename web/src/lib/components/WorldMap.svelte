@@ -76,6 +76,10 @@
   let innerEl: HTMLElement | undefined = $state();
   let canvasEl: HTMLCanvasElement | undefined = $state();
   let fx = $state(false);
+  // started: the visible ripple has begun (shader or, only if that fails, the CSS one). The CSS fade-in and
+  // rings stay paused until then, so two ripples never play together.
+  let started = $state(false);
+  let cssRipple = $state(false);
   async function snapshot(): Promise<HTMLCanvasElement | null> {
     if (!svgEl || !innerEl) return null;
     const w = Math.min(1600, Math.round(innerEl.clientWidth * Math.min(window.devicePixelRatio || 1, 2)));
@@ -115,9 +119,11 @@
           onDone: () => (fx = false)
         });
         fx = cancel !== null;
-      } catch { /* the CSS ripple is the fallback */ }
+        if (!cancel) cssRipple = true;
+      } catch { cssRipple = true; /* the CSS ripple is the fallback */ }
+      started = true;
     })();
-    return () => { dead = true; cancel?.(); fx = false; };
+    return () => { dead = true; cancel?.(); fx = false; started = false; cssRipple = false; };
   });
   // Name and value of the country under the pointer or keyboard focus.
   let hover = $state('');
@@ -128,7 +134,7 @@
 <div class="map" class:fx bind:this={mapEl}>
   <div class="scroll" bind:this={scroller}>
   <div class="inner" bind:this={innerEl}>
-  <svg bind:this={svgEl} class:go viewBox="0 0 {geo.W} {geo.H}" role="img" aria-label="World map coloured by market reaction">
+  <svg bind:this={svgEl} class:go={started} class:css={cssRipple} viewBox="0 0 {geo.W} {geo.H}" role="img" aria-label="World map coloured by market reaction">
     <g class="scene" style:transform="translate({view.tx}px, {view.ty}px) scale({view.k})">
       <path d={geo.rest} fill="#2E3136" stroke="#1E2024" stroke-width="0.9" vector-effect="non-scaling-stroke" />
       {#key eventId}
@@ -195,12 +201,12 @@
   @keyframes reveal { from { opacity: 0.15; } to { opacity: 1; } }
   .ring { pointer-events: none; transform-box: fill-box; transform-origin: center; opacity: 0; display: none; animation: ring 1.8s linear both paused; }
   .go .land, .go .ring { animation-play-state: running; }
-  .go .ring { display: block; }
+  .go.css .ring { display: block; }
   .shock { display: none; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .fx .shock { display: block; }
   .fx .ring { display: none; }
   @keyframes ring { 0% { transform: scale(0.2); opacity: 0.9; } 100% { transform: scale(110); opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .land, .ring { animation: none; } .ring, .go .ring { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .land, .ring { animation: none; } .ring, .go.css .ring { display: none; } }
   .scene { transform-origin: 0 0; transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
   path[role='button'] { cursor: pointer; outline: none; }
   path[role='button']:focus-visible { stroke: #fff; stroke-width: 2; }
