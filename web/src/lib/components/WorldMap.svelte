@@ -48,16 +48,36 @@
     const [x, y] = G[code].cen;
     return (Math.hypot(x - ox, y - oy) / geo.W) * RING_SECONDS;
   };
+  // The ripple waits until the map is mostly on screen (half of it, or most of the viewport's height
+  // when the map is taller than the screen); it restarts for each new event.
+  let mapEl: HTMLElement | undefined = $state();
+  let seen = $state('');
+  const go = $derived(seen === eventId);
+  $effect(() => {
+    const id = eventId;
+    if (!mapEl) return;
+    if (typeof IntersectionObserver === 'undefined') { seen = id; return; }
+    const io = new IntersectionObserver(
+      (entries) => {
+        const e = entries[entries.length - 1];
+        const tall = e.rootBounds ? e.intersectionRect.height >= 0.6 * e.rootBounds.height : false;
+        if (e.isIntersecting && (e.intersectionRatio >= 0.5 || tall)) { seen = id; io.disconnect(); }
+      },
+      { threshold: [0, 0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1] }
+    );
+    io.observe(mapEl);
+    return () => io.disconnect();
+  });
   // Name and value of the country under the pointer or keyboard focus.
   let hover = $state('');
   const hovered = $derived(byCode.get(hover));
   const selName = $derived(byCode.get(selected)?.name ?? '');
 </script>
 
-<div class="map">
+<div class="map" bind:this={mapEl}>
   <div class="scroll" bind:this={scroller}>
   <div class="inner">
-  <svg viewBox="0 0 {geo.W} {geo.H}" role="img" aria-label="World map coloured by market reaction">
+  <svg class:go viewBox="0 0 {geo.W} {geo.H}" role="img" aria-label="World map coloured by market reaction">
     <g class="scene" style:transform="translate({view.tx}px, {view.ty}px) scale({view.k})">
       <path d={geo.rest} fill="#2E3136" stroke="#1E2024" stroke-width="0.9" vector-effect="non-scaling-stroke" />
       {#key eventId}
@@ -119,11 +139,13 @@
   @media (max-width: 700px) { .inner { min-width: 780px; } .dot { width: 16px; height: 16px; margin: -8px 0 0 -8px; } .dot::after { content: ''; position: absolute; inset: -10px; } .tag { flex-wrap: wrap; max-width: 55%; gap: 2px 8px; } .map .out { top: auto; bottom: 10px; } }
   svg { position: absolute; inset: 0; width: 100%; height: 100%; }
   /* Ripple (see the script): countries start dim and fade up in turn; three rings expand and fade. */
-  .land { animation: reveal 0.5s ease-out both; }
+  .land { animation: reveal 0.5s ease-out both paused; }
   @keyframes reveal { from { opacity: 0.15; } to { opacity: 1; } }
-  .ring { pointer-events: none; transform-box: fill-box; transform-origin: center; opacity: 0; animation: ring 1.8s linear both; }
+  .ring { pointer-events: none; transform-box: fill-box; transform-origin: center; opacity: 0; display: none; animation: ring 1.8s linear both paused; }
+  .go .land, .go .ring { animation-play-state: running; }
+  .go .ring { display: block; }
   @keyframes ring { 0% { transform: scale(0.2); opacity: 0.9; } 100% { transform: scale(110); opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .land, .ring { animation: none; } .ring { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .land, .ring { animation: none; } .ring, .go .ring { display: none; } }
   .scene { transform-origin: 0 0; transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
   path[role='button'] { cursor: pointer; outline: none; }
   path[role='button']:focus-visible { stroke: #fff; stroke-width: 2; }
