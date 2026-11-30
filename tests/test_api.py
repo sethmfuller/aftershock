@@ -94,6 +94,16 @@ class ApiTest(unittest.TestCase):
             # Unverified events must have no checked source; every other event has only checked ones.
             self.assertEqual(flags, {False} if e["id"] in self.UNVERIFIED_EVENTS else {True}, e["id"])
 
+    def test_every_event_has_an_epicentre(self):
+        from backend.events import EPICENTRES, EVENTS
+        for e in EVENTS:
+            p = EPICENTRES[e["id"]]
+            self.assertTrue(p["place"], e["id"])
+            self.assertTrue(-90 <= p["lat"] <= 90 and -180 <= p["lon"] <= 180, e["id"])
+            self.assertIs(type(p["checked"]), bool, e["id"])
+        r = self.client.get("/api/events/e1").json()
+        self.assertEqual(r["epicentre"]["place"], EPICENTRES["e1"]["place"])
+
     def test_country_and_404s(self):
         r = self.client.get("/api/events/e1/countries/jp")
         self.assertEqual(r.status_code, 200)

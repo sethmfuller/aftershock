@@ -11,8 +11,10 @@ export interface CountryReaction {
   moves: (number | null)[]; z: (number | null)[]; trace: TracePoint[];
 }
 export interface Source { outlet: string; title: string; url: string; date: string | null; checked: boolean }
+export interface Epicentre { place: string; lat: number; lon: number; checked: boolean }
 export interface EventDetail {
   sources: Source[];
+  epicentre: Epicentre | null;
   id: string; date: string; title: string; cat: string; note: string | null;
   magnitude: number | null; level: string | null;
   windows: string[]; world_trace: WorldPoint[];

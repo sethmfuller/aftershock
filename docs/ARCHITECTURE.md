@@ -150,7 +150,7 @@ The API uses in-process `lru_cache` for computed events, price series and holdin
 
 | Layer | How |
 | --- | --- |
-| Backend logic | `python -m unittest discover -s tests` (78 offline tests: metrics, provider parsing, API and static export with a synthetic database, the Firestore store with a fake client, holdings parsing, explanation checks with a fake model client). |
+| Backend logic | `python -m unittest discover -s tests` (79 offline tests: metrics, provider parsing, API and static export with a synthetic database, the Firestore store with a fake client, holdings parsing, explanation checks with a fake model client). |
 | Front end | `cd web && npm run check` (svelte-check, TypeScript strict) and `npm run build`. |
 | Data sanity | `scripts/check_events.py` prints each event's reaction table for comparison with what actually happened. |
 

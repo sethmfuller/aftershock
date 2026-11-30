@@ -116,6 +116,7 @@ Full detail for one event.
 | `id`, `date`, `title`, `cat` | string | As in the list. |
 | `note` | string or null | A short factual note from the project (for example the timing caveat for Aug 5 2024). Not generated text. |
 | `sources` | array | Linked sources for the event, below. |
+| `epicentre` | object or null | Where the event happened, used only as the starting point of the map's ripple: `place` (string), `lat`, `lon` (degrees), `checked` (boolean, `false` until the owner confirms it; all current ones were confirmed on 2026-11-29). Curated in `backend/events.py` (`EPICENTRES`); `null` for an event without one (the ripple then starts from the map's centre). Not shown as text. |
 | `magnitude`, `level` | number or null, string or null | As in the list. |
 | `windows` | array of 4 strings | Window labels, in the order used by `moves` and `z`. |
 | `world_trace` | array | As in the list. |
@@ -153,6 +154,7 @@ Sources are event-level, not specific to a country.
   "title": "Global sell-off as the yen surges",
   "cat": "Markets",
   "note": "Taiwan and Korea show the most unusual moves on the day; Japan's US-listed ETF had already fallen on Jul 31 to Aug 2.",
+  "epicentre": {"place": "Tokyo, Japan (yen and Bank of Japan)", "lat": 35.68, "lon": 139.69, "checked": false},
   "sources": [
     {
       "outlet": "The Japan Times",

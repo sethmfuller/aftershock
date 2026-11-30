@@ -19,7 +19,9 @@ const path = geoPath(projection).digits(1);
 
 const byId = new Map(fc.features.map((f) => [String(f.id).padStart(3, '0'), f]));
 const tracked = new Set(Object.values(IDS));
-const out = { W, H, c: {}, rest: '' };
+// proj: the fitted scale and translate, so the app can place a latitude/longitude (an event's
+// epicentre) with the same Natural Earth formula (projectLatLon in src/lib/geo.ts).
+const out = { W, H, proj: { k: projection.scale(), tx: projection.translate()[0], ty: projection.translate()[1] }, c: {}, rest: '' };
 
 for (const [cc, id] of Object.entries(IDS)) {
   const f = byId.get(id);

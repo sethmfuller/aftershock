@@ -82,6 +82,31 @@ SOURCES = {
     ],
 }
 
+def epi(place, lat, lon, checked=True):
+    """Where an event happened, for the map's ripple. A place and its coordinates (degrees), drafted
+    from the event itself; `checked` is True once the owner has confirmed it (the default, since all current ones are checked;
+    pass checked=False for a new one)."""
+    return {"place": place, "lat": lat, "lon": lon, "checked": checked}
+
+
+# Drafted by Claude on 2026-11-29 from each event's title and sources; the owner checked them the same day.
+# New epicentres should pass checked=False until the owner confirms them.
+EPICENTRES = {
+    "e1": epi("Tokyo, Japan (yen and Bank of Japan)", 35.68, 139.69),
+    "e2": epi("Washington, DC, US", 38.90, -77.04),
+    "e3": epi("London, UK", 51.51, -0.13),
+    "e4": epi("Kyiv, Ukraine", 50.45, 30.52),
+    "e5": epi("Geneva, Switzerland (WHO)", 46.20, 6.14),
+    "e6": epi("Santa Clara, California, US (Silicon Valley Bank)", 37.35, -121.95),
+    "e7": epi("New York, US (Nasdaq)", 40.76, -73.99),
+    "e8": epi("Santa Clara, California, US (Nvidia)", 37.37, -121.96),
+    "e9": epi("Southern Israel", 31.35, 34.45),
+    "e10": epi("Istanbul, Turkey", 41.01, 28.98),
+    "e11": epi("Beijing, China", 39.90, 116.40),
+    "e12": epi("New York, US (Nasdaq)", 40.76, -73.99),
+    "e13": epi("New York, US (US tech stocks)", 40.71, -74.01),
+}
+
 EVENTS = [
     {"id": "e5", "date": "2020-03-11", "cat": "Shocks",  "title": "WHO calls COVID-19 a pandemic"},
     {"id": "e4", "date": "2022-02-24", "cat": "Shocks",  "title": "Russia invades Ukraine"},

@@ -74,7 +74,7 @@ No server is needed online. Export the data, build in static mode, then deploy:
 
 Contribution = fund weight x company move. Holdings come from SEC Form N-PORT, which is public information. Every quarter's report is kept, so an event uses the weights from the report before it. Import each new quarter when its data set appears, and import older quarters to cover older events (2019 Q4 onward; the SEC lists them all on the same page):
 
-1. In a browser open https://www.sec.gov/data-research/sec-markets-data/form-n-port-data-sets and download the quarters you want (each a ZIP of about 440 MB). The SEC blocks scripted downloads. Keep them together, for example in `~/Downloads/`.
+1. In a browser open <https://www.sec.gov/data-research/sec-markets-data/form-n-port-data-sets> and download the quarters you want (each a ZIP of about 440 MB). The SEC blocks scripted downloads. Keep them together, for example in `~/Downloads/`.
 2. Read it and map symbols without writing anything, to check:
 
         .venv/bin/python scripts/import_nport.py ~/Downloads/2026q3_nport.zip --dry-run

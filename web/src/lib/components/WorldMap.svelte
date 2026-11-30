@@ -1,12 +1,13 @@
 <script lang="ts">
   import geo from '#lib/geo.json';
-  import type { CountryReaction } from '#lib/types.ts';
+  import type { CountryReaction, Epicentre } from '#lib/types.ts';
+  import { projectLatLon } from '#lib/geo.ts';
   import { fillFor, metricText, toneFor, type Mode } from '#lib/format.ts';
   import { SMALL_COUNTRIES } from '#lib/layout.ts';
   import { playShockwave } from '#lib/shockwave.ts';
 
-  let { eventId, magnitude = null, countries, win, mode, selected, zoomed, onpick, onzoomout }: {
-    eventId: string; magnitude?: number | null; countries: CountryReaction[]; win: number; mode: Mode; selected: string; zoomed: boolean;
+  let { eventId, magnitude = null, epicentre = null, countries, win, mode, selected, zoomed, onpick, onzoomout }: {
+    eventId: string; magnitude?: number | null; epicentre?: Epicentre | null; countries: CountryReaction[]; win: number; mode: Mode; selected: string; zoomed: boolean;
     onpick: (code: string, zoom: boolean) => void; onzoomout: () => void;
   } = $props();
 
@@ -30,24 +31,14 @@
   $effect(() => {
     if (zoomed && scroller) scroller.scrollTo({ left: (scroller.scrollWidth - scroller.clientWidth) / 2, behavior: 'smooth' });
   });
-  // Ripple: when an event loads, rings spread across the map from the country with the largest
-  // event-day move (vs normal, else raw) and each country fades in as the first ring reaches it.
-  // This is a visual only; it does not claim where the event began.
+  // Ripple: when an event loads, rings spread across the map from the event's curated epicentre
+  // (backend/events.py; the centre of the map when an event has none) and each country fades in as the
+  // first ring reaches it.
   const RING_SECONDS = 1.8;
-  const origin = $derived.by(() => {
-    let best = '';
-    let bestV = -1;
-    for (const c of countries) {
-      const v = Math.abs(c.z[0] ?? c.moves[0] ?? 0);
-      if (G[c.code] && v > bestV) { best = c.code; bestV = v; }
-    }
-    return best;
-  });
+  const origin = $derived<[number, number]>(epicentre ? projectLatLon(epicentre.lat, epicentre.lon) : [geo.W / 2, geo.H / 2]);
   const reveal = (code: string) => {
-    if (!origin || code === origin) return 0;
-    const [ox, oy] = G[origin].cen;
     const [x, y] = G[code].cen;
-    return (Math.hypot(x - ox, y - oy) / geo.W) * RING_SECONDS;
+    return (Math.hypot(x - origin[0], y - origin[1]) / geo.W) * RING_SECONDS;
   };
   // The ripple waits until the map is mostly on screen (half of it, or most of the viewport's height
   // when the map is taller than the screen); it restarts for each new event.
@@ -76,6 +67,10 @@
   let innerEl: HTMLElement | undefined = $state();
   let canvasEl: HTMLCanvasElement | undefined = $state();
   let fx = $state(false);
+  // started: the visible ripple has begun (shader or, only if that fails, the CSS one). The CSS fade-in and
+  // rings stay paused until then, so two ripples never play together.
+  let started = $state(false);
+  let cssRipple = $state(false);
   async function snapshot(): Promise<HTMLCanvasElement | null> {
     if (!svgEl || !innerEl) return null;
     const w = Math.min(1600, Math.round(innerEl.clientWidth * Math.min(window.devicePixelRatio || 1, 2)));
@@ -95,9 +90,9 @@
     return c;
   }
   $effect(() => {
-    if (!go || !canvasEl || !origin || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (!go || !canvasEl || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const canvas = canvasEl;
-    const [ox, oy] = G[origin].cen;
+    const [ox, oy] = origin;
     let dead = false;
     let cancel: (() => void) | null = null;
     (async () => {
@@ -115,9 +110,11 @@
           onDone: () => (fx = false)
         });
         fx = cancel !== null;
-      } catch { /* the CSS ripple is the fallback */ }
+        if (!cancel) cssRipple = true;
+      } catch { cssRipple = true; /* the CSS ripple is the fallback */ }
+      started = true;
     })();
-    return () => { dead = true; cancel?.(); fx = false; };
+    return () => { dead = true; cancel?.(); fx = false; started = false; cssRipple = false; };
   });
   // Name and value of the country under the pointer or keyboard focus.
   let hover = $state('');
@@ -128,7 +125,7 @@
 <div class="map" class:fx bind:this={mapEl}>
   <div class="scroll" bind:this={scroller}>
   <div class="inner" bind:this={innerEl}>
-  <svg bind:this={svgEl} class:go viewBox="0 0 {geo.W} {geo.H}" role="img" aria-label="World map coloured by market reaction">
+  <svg bind:this={svgEl} class:go={started} class:css={cssRipple} viewBox="0 0 {geo.W} {geo.H}" role="img" aria-label="World map coloured by market reaction">
     <g class="scene" style:transform="translate({view.tx}px, {view.ty}px) scale({view.k})">
       <path d={geo.rest} fill="#2E3136" stroke="#1E2024" stroke-width="0.9" vector-effect="non-scaling-stroke" />
       {#key eventId}
@@ -153,11 +150,9 @@
           onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && onpick(code, true)}
         />
       {/each}
-      {#if origin}
-        {#each [0, 1, 2] as i}
-          <circle class="ring" cx={G[origin].cen[0]} cy={G[origin].cen[1]} r="10" fill="none" stroke="#F2F3F5" stroke-width="1.5" vector-effect="non-scaling-stroke" style:animation-delay="{(i * 0.45).toFixed(2)}s" aria-hidden="true" />
-        {/each}
-      {/if}
+      {#each [0, 1, 2] as i}
+          <circle class="ring" cx={origin[0]} cy={origin[1]} r="10" fill="none" stroke="#F2F3F5" stroke-width="1.5" vector-effect="non-scaling-stroke" style:animation-delay="{(i * 0.45).toFixed(2)}s" aria-hidden="true" />
+      {/each}
       {/key}
     </g>
   </svg>
@@ -195,12 +190,12 @@
   @keyframes reveal { from { opacity: 0.15; } to { opacity: 1; } }
   .ring { pointer-events: none; transform-box: fill-box; transform-origin: center; opacity: 0; display: none; animation: ring 1.8s linear both paused; }
   .go .land, .go .ring { animation-play-state: running; }
-  .go .ring { display: block; }
+  .go.css .ring { display: block; }
   .shock { display: none; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .fx .shock { display: block; }
   .fx .ring { display: none; }
   @keyframes ring { 0% { transform: scale(0.2); opacity: 0.9; } 100% { transform: scale(110); opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .land, .ring { animation: none; } .ring, .go .ring { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .land, .ring { animation: none; } .ring, .go.css .ring { display: none; } }
   .scene { transform-origin: 0 0; transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
   path[role='button'] { cursor: pointer; outline: none; }
   path[role='button']:focus-visible { stroke: #fff; stroke-width: 2; }

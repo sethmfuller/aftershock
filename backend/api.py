@@ -10,7 +10,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from . import db, explain, holdings as holdings_mod, metrics
-from .events import EVENTS, SOURCES
+from .events import EPICENTRES, EVENTS, SOURCES
 from .symbols import COUNTRIES, CURRENCIES
 
 METHOD_NOTE = (
@@ -181,6 +181,7 @@ def _compute(event_id):
         "id": ev["id"], "date": ev["date"], "title": ev["title"], "cat": ev["cat"],
         "note": ev.get("note"),
         "sources": SOURCES.get(ev["id"], []),
+        "epicentre": EPICENTRES.get(ev["id"]),
         "magnitude": mag, "level": metrics.magnitude_label(mag),
         "windows": list(metrics.WINDOW_LABELS),
         "world_trace": metrics.world_trace(traces),
