@@ -64,7 +64,7 @@ Open items and limits: Yahoo could still start blocking GitHub's servers (the sc
 ### Stage 2: verify content before launch (you, with my help)
 
 - Done 2026-11-28 (you): all event dates, notes and source links verified and marked `checked`; price-data licensing risk accepted for the public site; the name "Aftershock" judged fine for now (superseded 2026-11-28: renamed Aftershock Earth, domain aftershock.earth, because aftershock.com is taken); the preview site looked good in a normal browser.
-- Still open: (done 2026-11-28: aftershock.earth registered at GoDaddy and connected to Firebase Hosting; A and TXT records set, the parked A record removed; the Firebase project id and web.app URL keep the old name); stronger primary sources (central bank, FDIC, WHO, White House, HM Treasury) would improve the evidence; events have short notes but no longer summaries; (done 2026-11-29: each event's epicentre, the map ripple's starting point in `EPICENTRES` in backend/events.py, drafted by Claude and confirmed by you); `npm run dev` in a normal browser is unconfirmed.
+- Still open: (done 2026-11-28: aftershock.earth registered at GoDaddy and connected to Firebase Hosting; A and TXT records set, the parked A record removed; the Firebase project id and web.app URL keep the old name); stronger primary sources (central bank, FDIC, WHO, White House, HM Treasury) would improve the evidence; events have short notes but no longer summaries; (done 2026-11-29: each event's epicentre, once the map ripple's starting point (the ripple was removed 2026-12-01), in `EPICENTRES` in backend/events.py, drafted by Claude and confirmed by you); `npm run dev` in a normal browser is unconfirmed.
 
 ### Stage 3: AI-curated events with your approval (planned, not started)
 
@@ -127,7 +127,7 @@ Research, 2026-11-28 (terms read from the pages; not legal advice):
 
 ### Stage 6: v2 live mode (out of scope for now)
 
-Streaming prices, ripple animation and contagion order. Needs a data source with display rights, a server and hosting that free tiers may not cover, and ideally local index data for market open times.
+Streaming prices and contagion order. Needs a data source with display rights, a server and hosting that free tiers may not cover, and ideally local index data for market open times.
 
 ## Small open items
 
@@ -136,6 +136,8 @@ Not tied to a stage; pick up when convenient.
 - The original brief aimed for 15 to 20 curated events (there are 8; stage 3 adds more over time) (currency history alongside the ETFs: done 2026-11-29 on branch `small-fixes-and-currency`; it reaches the live site after that branch is merged and a deploy run with "Fetch new prices" has loaded the pairs into Firestore).
 - Visitor analytics: Google Analytics 4 added 2026-12-01 on branch `add-google-analytics` (measurement ID `G-TT2HC7KF35`; stats appear after the branch is merged and deployed). A cookie notice (Accept or Decline, shown to every visitor) gates it, added the same day: nothing loads from Google until accepted. Open: a way to change the choice later (a footer link), and whether to mention analytics elsewhere on the site.
 - Refusal fallbacks for the explanation model are off. Current API guidance is to turn them on for Opus 5.5; they cost something only when a request is refused. Your call.
+
+- Portfolio lens (2026-12-01, same branch): visitors enter a country mix and see how it would have moved (docs/DESIGN.md). Open: no preset mixes, no comparison across all events, and it uses country ETFs, not real holdings. The map ripple (WebGL shockwave and CSS rings) was removed the same day at the owner's request; the epicentre data in `EPICENTRES` and the API is now unused and can be deleted if the owner wants. The pane-wide quake on switching events is still there.
 
 ## Open risks
 
@@ -156,7 +158,7 @@ Not tied to a stage; pick up when convenient.
 4. Stage 5 (contributions): live.
 5. Stage 6 later.
 
-- Mobile layout done (2026-11-28): tabbed panes, bottom bar, phone-first Reaction pane (docs/DESIGN.md). Checked in a 390px-wide frame in Brave only; not yet on a real phone or Safari. Pinch-zoom on the map is not built (the map scrolls sideways instead).
+- Mobile layout done (2026-11-28): tabbed panes, bottom bar, phone-first Reaction pane (docs/DESIGN.md). Checked in a 390px-wide frame in Brave only; not yet on a real phone or Safari. Pinch-zoom on the map was added 2026-12-01 (branch `remove-shockwave-add-pinch-and-portfolio`); tested with emulated touch only, not on a real phone.
 - Polish pass done (2026-11-28): URL kept in sync with the view, favicon and share tags (no preview image yet), map hover label, country dropdown, loading skeleton and retry. Also fixed a regression where the centre panel would not scroll on desktop.
 - Second polish pass done (2026-11-28): j/k and 1-4 keys, Share button, home-screen manifest and icons, legend with real step sizes, scroll reset on event change, map screen-reader values.
 - Event search, swipe between mobile panes and a 24-test Playwright suite added (2026-11-29). Pull-request workflow added (`.github/workflows/pr.yml`: Python tests, type check, build, browser tests; no deploy, no secrets). Next, you: once it has run on a first pull request, turn on branch protection for `main` and require the "Python tests" and "Type check, build and browser tests" checks.

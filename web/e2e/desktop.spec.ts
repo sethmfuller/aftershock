@@ -192,3 +192,46 @@ test('why it moved, contributors and sources start collapsed and open on click',
   await expect(country(page).locator('details.fold', { has: page.locator('summary', { hasText: 'Sources' }) })).toHaveAttribute('open', '');
   await expect(country(page).locator('details.fold', { has: page.locator('summary', { hasText: 'Why it moved' }) })).not.toHaveAttribute('open', '');
 });
+
+test('the map zooms with the buttons and with ctrl+wheel, and World view resets it', async ({ page }) => {
+  await page.goto('/?event=e1');
+  const scene = page.locator('g.scene');
+  await expect(page.locator('path[role=button]').first()).toBeVisible();
+  const scale = async () => scene.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a);
+  await expect.poll(scale).toBeCloseTo(1, 2);
+  await page.getByRole('button', { name: 'Zoom in' }).click();
+  await expect.poll(scale).toBeGreaterThan(1.5);
+  await page.getByRole('button', { name: 'Zoom out' }).click();
+  await expect.poll(scale).toBeCloseTo(1, 1);
+  const box = (await page.locator('.map .inner').boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.keyboard.down('Control');
+  await page.mouse.wheel(0, -300);
+  await page.keyboard.up('Control');
+  await expect.poll(scale).toBeGreaterThan(1.5);
+  await page.getByRole('button', { name: 'World view' }).click();
+  await expect.poll(scale).toBeCloseTo(1, 1);
+});
+
+test('the portfolio lens weights countries, shows the result and keeps the mix in the address', async ({ page }) => {
+  await page.goto('/?event=e1');
+  const lens = page.locator('details.lens');
+  await lens.locator('summary').click();
+  await lens.getByLabel('Add a country').selectOption({ label: 'Japan' });
+  await lens.getByLabel('Add a country').selectOption({ label: 'United States' });
+  await expect(page).toHaveURL(/pf=JP%3A100%2CUS%3A/);
+  await lens.getByLabel('Weight for Japan').fill('75');
+  await lens.getByLabel('Weight for Japan').dispatchEvent('change');
+  await lens.getByLabel('Weight for United States').fill('25');
+  await lens.getByLabel('Weight for United States').dispatchEvent('change');
+  await expect(lens.locator('.share').first()).toHaveText('75%');
+  const jp = await page.evaluate(async () => (await (await fetch('/data/events/e1.json')).json()).countries.find((c: { code: string }) => c.code === 'JP').moves[0]);
+  const us = await page.evaluate(async () => (await (await fetch('/data/events/e1.json')).json()).countries.find((c: { code: string }) => c.code === 'US').moves[0]);
+  const want = 0.75 * jp + 0.25 * us;
+  const shown = await lens.locator('.wins .w.on .big').innerText();
+  expect(Math.abs(parseFloat(shown) - want)).toBeLessThan(0.01);
+  await page.reload();
+  await expect(lens.getByLabel('Weight for Japan')).toHaveValue('75');
+  await lens.getByRole('button', { name: 'Clear' }).click();
+  await expect(page).not.toHaveURL(/pf=/);
+});

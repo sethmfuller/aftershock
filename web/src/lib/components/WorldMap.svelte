@@ -1,14 +1,11 @@
 <script lang="ts">
   import geo from '#lib/geo.json';
-  import type { CountryReaction, Epicentre } from '#lib/types.ts';
-  import { projectLatLon } from '#lib/geo.ts';
-  import { whenMostlyVisible } from '#lib/visible.ts';
+  import type { CountryReaction } from '#lib/types.ts';
   import { fillFor, metricText, toneFor, type Mode } from '#lib/format.ts';
   import { SMALL_COUNTRIES } from '#lib/layout.ts';
-  import { playShockwave } from '#lib/shockwave.ts';
 
-  let { eventId, magnitude = null, epicentre = null, countries, win, mode, selected, zoomed, onpick, onzoomout }: {
-    eventId: string; magnitude?: number | null; epicentre?: Epicentre | null; countries: CountryReaction[]; win: number; mode: Mode; selected: string; zoomed: boolean;
+  let { eventId, countries, win, mode, selected, zoomed, onpick, onzoomout }: {
+    eventId: string; countries: CountryReaction[]; win: number; mode: Mode; selected: string; zoomed: boolean;
     onpick: (code: string, zoom: boolean) => void; onzoomout: () => void;
   } = $props();
 
@@ -32,80 +29,81 @@
   $effect(() => {
     if (zoomed && scroller) scroller.scrollTo({ left: (scroller.scrollWidth - scroller.clientWidth) / 2, behavior: 'smooth' });
   });
-  // Ripple: when an event loads, rings spread across the map from the event's curated epicentre
-  // (backend/events.py; the centre of the map when an event has none) and each country fades in as the
-  // first ring reaches it.
-  const RING_SECONDS = 1.8;
-  const origin = $derived<[number, number]>(epicentre ? projectLatLon(epicentre.lat, epicentre.lon) : [geo.W / 2, geo.H / 2]);
-  const reveal = (code: string) => {
-    const [x, y] = G[code].cen;
-    return (Math.hypot(x - origin[0], y - origin[1]) / geo.W) * RING_SECONDS;
-  };
-  // The ripple waits until the map is mostly on screen (half of it, or most of the viewport's height
-  // when the map is taller than the screen); it restarts for each new event.
-  let mapEl: HTMLElement | undefined = $state();
-  let seen = $state('');
-  const go = $derived(seen === eventId);
-  $effect(() => {
-    const id = eventId;
-    if (!mapEl) return;
-    return whenMostlyVisible(mapEl, () => (seen = id));
-  });
-  // WebGL shockwave (shockwave.ts): once the ripple is armed, the map is drawn to a texture and a shader
-  // bends it around the rings, harder for a bigger magnitude. If WebGL is missing it never turns on and
-  // the CSS rings and fade-in above are what plays.
+  // Pinch, drag and wheel zoom. `pz` is the visitor's own view; it replaces the automatic country zoom
+  // until they pick another country or event, or press "World view".
+  type View = { k: number; tx: number; ty: number };
+  const MAX_K = 12;
+  let pz = $state<View | null>(null);
+  const cur = $derived(pz ?? view);
+  let gesturing = $state(false);
+  let moved = false;
   let svgEl: SVGSVGElement | undefined = $state();
   let innerEl: HTMLElement | undefined = $state();
-  let canvasEl: HTMLCanvasElement | undefined = $state();
-  let fx = $state(false);
-  // started: the visible ripple has begun (shader or, only if that fails, the CSS one). The CSS fade-in and
-  // rings stay paused until then, so two ripples never play together.
-  let started = $state(false);
-  let cssRipple = $state(false);
-  async function snapshot(): Promise<HTMLCanvasElement | null> {
-    if (!svgEl || !innerEl) return null;
-    const w = Math.min(1600, Math.round(innerEl.clientWidth * Math.min(window.devicePixelRatio || 1, 2)));
-    const h = Math.round((w * geo.H) / geo.W);
-    const clone = svgEl.cloneNode(true) as SVGSVGElement;
-    clone.querySelectorAll('.ring').forEach((n) => n.remove());
-    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-    clone.setAttribute('width', String(w));
-    clone.setAttribute('height', String(h));
-    const img = new Image();
-    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(clone));
-    await img.decode();
-    const c = document.createElement('canvas');
-    c.width = w;
-    c.height = h;
-    c.getContext('2d')!.drawImage(img, 0, 0, w, h);
-    return c;
+  const pointers = new Map<number, { x: number; y: number }>();
+  $effect(() => { void [selected, zoomed, eventId]; pz = null; });
+  const clamp = (v: View): View => {
+    const k = Math.min(MAX_K, Math.max(1, v.k));
+    return { k, tx: Math.min(0, Math.max(geo.W * (1 - k), v.tx)), ty: Math.min(0, Math.max(geo.H * (1 - k), v.ty)) };
+  };
+  // Screen point to map (viewBox) coordinates.
+  function toBox(x: number, y: number): [number, number] {
+    const r = svgEl!.getBoundingClientRect();
+    return [((x - r.left) / r.width) * geo.W, ((y - r.top) / r.height) * geo.H];
   }
+  // Zoom by `ratio` keeping the map point under (fx, fy) in place, then shift by (dx, dy), all in map units.
+  function apply(ratio: number, fx: number, fy: number, dx: number, dy: number) {
+    const v = cur;
+    const k = Math.min(MAX_K, Math.max(1, v.k * ratio));
+    const sx = (fx - v.tx) / v.k, sy = (fy - v.ty) / v.k;
+    pz = clamp({ k, tx: fx + dx - sx * k, ty: fy + dy - sy * k });
+  }
+  function down(e: PointerEvent) {
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointers.size === 1) moved = false;
+  }
+  function move(e: PointerEvent) {
+    const p = pointers.get(e.pointerId);
+    if (!p || !svgEl) return;
+    const was = [...pointers.values()].map((q) => ({ ...q }));
+    p.x = e.clientX; p.y = e.clientY;
+    const now = [...pointers.values()];
+    if (now.length === 1) {
+      if (cur.k <= 1.001 || (!moved && Math.hypot(now[0].x - was[0].x, now[0].y - was[0].y) < 1)) return;
+      const r = svgEl.getBoundingClientRect();
+      moved = true; gesturing = true;
+      apply(1, 0, 0, ((now[0].x - was[0].x) / r.width) * geo.W, ((now[0].y - was[0].y) / r.height) * geo.H);
+    } else if (now.length >= 2) {
+      const d0 = Math.hypot(was[0].x - was[1].x, was[0].y - was[1].y) || 1;
+      const d1 = Math.hypot(now[0].x - now[1].x, now[0].y - now[1].y) || 1;
+      const [fx, fy] = toBox((was[0].x + was[1].x) / 2, (was[0].y + was[1].y) / 2);
+      const [nx, ny] = toBox((now[0].x + now[1].x) / 2, (now[0].y + now[1].y) / 2);
+      moved = true; gesturing = true;
+      apply(d1 / d0, fx, fy, nx - fx, ny - fy);
+    }
+  }
+  function up(e: PointerEvent) {
+    pointers.delete(e.pointerId);
+    if (pointers.size === 0) gesturing = false;
+  }
+  // A drag or pinch must not also count as a tap on a country.
+  function swallowClick(e: MouseEvent) {
+    if (moved) { e.stopPropagation(); e.preventDefault(); moved = false; }
+  }
+  function step(ratio: number) {
+    apply(ratio, geo.W / 2, geo.H / 2, 0, 0);
+  }
+  // Ctrl + wheel (a trackpad pinch sends this) zooms about the pointer; a plain wheel still scrolls the page.
   $effect(() => {
-    if (!go || !canvasEl || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const canvas = canvasEl;
-    const [ox, oy] = origin;
-    let dead = false;
-    let cancel: (() => void) | null = null;
-    (async () => {
-      try {
-        const src = await snapshot();
-        if (dead || !src) return;
-        canvas.width = src.width;
-        canvas.height = src.height;
-        cancel = playShockwave({
-          canvas, source: src,
-          origin: [(view.k * ox + view.tx) / geo.W, (view.k * oy + view.ty) / geo.H],
-          heightOverWidth: geo.H / geo.W,
-          amp: 0.003 + 0.009 * Math.min(1, Math.max(0, (magnitude ?? 5) / 9)),
-          background: [0x1e / 255, 0x20 / 255, 0x24 / 255],
-          onDone: () => (fx = false)
-        });
-        fx = cancel !== null;
-        if (!cancel) cssRipple = true;
-      } catch { cssRipple = true; /* the CSS ripple is the fallback */ }
-      started = true;
-    })();
-    return () => { dead = true; cancel?.(); fx = false; started = false; cssRipple = false; };
+    const el = innerEl;
+    if (!el) return;
+    const onwheel = (e: WheelEvent) => {
+      if (!e.ctrlKey) return;
+      e.preventDefault();
+      const [fx, fy] = toBox(e.clientX, e.clientY);
+      apply(Math.exp(-e.deltaY * 0.01), fx, fy, 0, 0);
+    };
+    el.addEventListener('wheel', onwheel, { passive: false });
+    return () => el.removeEventListener('wheel', onwheel);
   });
   // Name and value of the country under the pointer or keyboard focus.
   let hover = $state('');
@@ -113,17 +111,21 @@
   const selName = $derived(byCode.get(selected)?.name ?? '');
 </script>
 
-<div class="map" class:fx bind:this={mapEl}>
+<div class="map">
   <div class="scroll" bind:this={scroller}>
-  <div class="inner" bind:this={innerEl}>
-  <svg bind:this={svgEl} class:go={started} class:css={cssRipple} viewBox="0 0 {geo.W} {geo.H}" role="img" aria-label="World map coloured by market reaction">
-    <g class="scene" style:transform="translate({view.tx}px, {view.ty}px) scale({view.k})">
+  <!-- svelte-ignore a11y_no_static_element_interactions: gestures are an extra; the +/- buttons and country buttons are the accessible controls -->
+  <div
+    class="inner" class:pan={cur.k > 1.001} bind:this={innerEl}
+    onpointerdown={down} onpointermove={move} onpointerup={up} onpointercancel={up} onclickcapture={swallowClick}
+  >
+  <svg bind:this={svgEl} viewBox="0 0 {geo.W} {geo.H}" role="img" aria-label="World map coloured by market reaction">
+    <g class="scene" class:live={gesturing} style:transform="translate({cur.tx}px, {cur.ty}px) scale({cur.k})">
       <path d={geo.rest} fill="#2E3136" stroke="#1E2024" stroke-width="0.9" vector-effect="non-scaling-stroke" />
       {#key eventId}
       {#each order as code (code)}
         {@const c = byCode.get(code)!}
         <path
-          class="land" style:animation-delay="{reveal(code).toFixed(2)}s"
+          class="land"
           d={G[code].d}
           fill={fillFor(value(c), mode)}
           stroke={code === selected ? '#F2F3F5' : '#1E2024'}
@@ -141,14 +143,10 @@
           onkeydown={(e) => (e.key === 'Enter' || e.key === ' ') && onpick(code, true)}
         />
       {/each}
-      {#each [0, 1, 2] as i}
-          <circle class="ring" cx={origin[0]} cy={origin[1]} r="10" fill="none" stroke="#F2F3F5" stroke-width="1.5" vector-effect="non-scaling-stroke" style:animation-delay="{(i * 0.45).toFixed(2)}s" aria-hidden="true" />
-      {/each}
       {/key}
     </g>
   </svg>
-  <canvas class="shock" bind:this={canvasEl} aria-hidden="true"></canvas>
-  {#if !zoomed}
+  {#if cur.k <= 1.001}
     {#each SMALL_COUNTRIES as code}
       {#if G[code] && byCode.get(code)}
         <button
@@ -166,8 +164,14 @@
   {/if}
   {#if zoomed}
     <div class="tag">{selName} <span>company markers need a data source (not built yet)</span></div>
-    <button class="out" onclick={onzoomout}>World view</button>
   {/if}
+  {#if zoomed || pz}
+    <button class="out" onclick={() => { pz = null; if (zoomed) onzoomout(); }}>World view</button>
+  {/if}
+  <div class="zoom">
+    <button aria-label="Zoom in" onclick={() => step(1.6)} disabled={cur.k >= MAX_K}>+</button>
+    <button aria-label="Zoom out" onclick={() => step(1 / 1.6)} disabled={cur.k <= 1.001}>−</button>
+  </div>
 </div>
 
 <style>
@@ -176,18 +180,11 @@
   .inner { position: relative; aspect-ratio: 1000 / 520; }
   @media (max-width: 700px) { .inner { min-width: 780px; } .dot { width: 16px; height: 16px; margin: -8px 0 0 -8px; } .dot::after { content: ''; position: absolute; inset: -10px; } .tag { flex-wrap: wrap; max-width: 55%; gap: 2px 8px; } .map .out { top: auto; bottom: 10px; } }
   svg { position: absolute; inset: 0; width: 100%; height: 100%; }
-  /* Ripple (see the script): countries start dim and fade up in turn; three rings expand and fade. */
-  .land { animation: reveal 0.5s ease-out both paused; }
-  @keyframes reveal { from { opacity: 0.15; } to { opacity: 1; } }
-  .ring { pointer-events: none; transform-box: fill-box; transform-origin: center; opacity: 0; display: none; animation: ring 1.8s linear both paused; }
-  .go .land, .go .ring { animation-play-state: running; }
-  .go.css .ring { display: block; }
-  .shock { display: none; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-  .fx .shock { display: block; }
-  .fx .ring { display: none; }
-  @keyframes ring { 0% { transform: scale(0.2); opacity: 0.9; } 100% { transform: scale(110); opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .land, .ring { animation: none; } .ring, .go.css .ring { display: none; } }
+  .inner.pan { touch-action: none; cursor: grab; }
+  .inner:not(.pan) { touch-action: pan-y; }
   .scene { transform-origin: 0 0; transition: transform 0.8s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  .scene.live { transition: none; }
+  @media (prefers-reduced-motion: reduce) { .scene { transition: none; } }
   path[role='button'] { cursor: pointer; outline: none; }
   path[role='button']:focus-visible { stroke: #fff; stroke-width: 2; }
   .dot { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; padding: 0; border-radius: 50%; background: transparent; border: 1.5px solid #f2f3f5; }
@@ -201,5 +198,8 @@
   .tag { position: absolute; top: 10px; left: 10px; display: flex; align-items: center; gap: 8px; background: var(--page); border-radius: 4px; padding: 6px 10px; font-size: 12px; font-weight: 700; }
   .tag span { font-family: var(--mono); font-weight: 500; font-size: 11px; color: var(--muted); }
   .out { position: absolute; top: 10px; right: 10px; padding: 6px 12px; border-radius: 4px; background: var(--text); color: var(--page); font-family: var(--mono); font-size: 12px; min-height: 32px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); }
+  .zoom { position: absolute; right: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 4px; z-index: 2; }
+  .zoom button { width: 32px; height: 32px; border-radius: 4px; background: var(--page); border: 1px solid var(--outline); color: var(--text); font-size: 18px; line-height: 1; }
+  .zoom button:disabled { opacity: 0.4; }
   .out:hover { background: #fff; transform: translateY(-1px); }
 </style>

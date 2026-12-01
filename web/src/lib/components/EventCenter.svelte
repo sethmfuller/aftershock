@@ -6,9 +6,11 @@
   import WorldMap from './WorldMap.svelte';
   import { whenMostlyVisible } from '#lib/visible.ts';
   import TileGrid from './TileGrid.svelte';
+  import PortfolioLens from './PortfolioLens.svelte';
+  import type { Holding } from '#lib/portfolio.ts';
 
-  let { event, win, mode, view, selected, zoomed, onwin, onmode, onview, onpick, onzoomout }: {
-    event: EventDetail; win: number; mode: Mode; view: 'map' | 'tiles'; selected: string; zoomed: boolean;
+  let { event, win, mode, view, selected, zoomed, mix, onmix, onwin, onmode, onview, onpick, onzoomout }: {
+    event: EventDetail; win: number; mode: Mode; view: 'map' | 'tiles'; selected: string; zoomed: boolean; mix: Holding[]; onmix: (m: Holding[]) => void;
     onwin: (i: number) => void; onmode: (m: Mode) => void; onview: (v: 'map' | 'tiles') => void;
     onpick: (code: string, zoom: boolean) => void; onzoomout: () => void;
   } = $props();
@@ -128,7 +130,7 @@
 
   <div class="viz m2">
   {#if view === 'map'}
-    <WorldMap eventId={event.id} magnitude={event.magnitude} epicentre={event.epicentre} countries={cs} {win} {mode} {selected} {zoomed} {onpick} {onzoomout} />
+    <WorldMap eventId={event.id} countries={cs} {win} {mode} {selected} {zoomed} {onpick} {onzoomout} />
   {:else}
     <TileGrid countries={cs} {win} {mode} {selected} onpick={(c) => onpick(c, false)} />
   {/if}
@@ -140,6 +142,7 @@
     <span>Rose</span>
     <span class="legnote">{mode === 'z' ? 'Colour shows how unusual the move is for each country.' : 'Colour shows the raw percent move.'} Shades step up at {steps}, in either direction; gray is smaller.</span>
   </div>
+  <div class="m6"><PortfolioLens {event} {win} {mix} {onmix} /></div>
   <div class="method">{event.method_note}</div>
 </section>
 
@@ -196,7 +199,7 @@
   .legnote { margin-left: 8px; line-height: 1.5; font-family: Inter, sans-serif; }
   @media (max-width: 700px) {
     /* Phones: the map and its controls come straight after the headline. */
-    .m1 { order: 1; } .m2 { order: 2; } .m3 { order: 3; } .m4 { order: 4; } .m5 { order: 5; } .method { order: 6; }
+    .m1 { order: 1; } .m2 { order: 2; } .m3 { order: 3; } .m4 { order: 4; } .m5 { order: 5; } .m6 { order: 6; } .method { order: 7; }
     .panel { padding: 12px; gap: 12px; }
     .controls { margin-top: 0; }
     .viz, .legend { margin-top: 0; }

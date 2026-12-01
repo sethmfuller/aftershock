@@ -99,3 +99,24 @@ test('search works on a phone', async ({ page }) => {
   await expect(page.locator('.card').first()).toContainText(/anthropic/i);
   await expect(page.locator('.card')).not.toHaveCount(0);
 });
+
+test('pinching the map zooms it, and World view resets it', async ({ page }) => {
+  await page.goto('/?event=e1');
+  const scene = page.locator('g.scene');
+  await expect(page.locator('path[role=button]').first()).toBeVisible();
+  const scale = () => scene.evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a);
+  expect(await scale()).toBeCloseTo(1, 1);
+  // Bring the map above the fixed bottom bars first, or the touches land on them.
+  await page.locator('.map').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  const box = (await page.locator('.map').boundingBox())!;
+  const cx = box.x + box.width / 2, cy = box.y + 100;
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', half: number) =>
+    cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x: cx - half, y: cy, id: 1 }, { x: cx + half, y: cy, id: 2 }] });
+  await touch('touchStart', 30);
+  for (let h = 40; h <= 120; h += 20) await touch('touchMove', h);
+  await touch('touchEnd', 0);
+  await expect.poll(scale).toBeGreaterThan(2);
+  await page.getByRole('button', { name: 'World view' }).click();
+  await expect.poll(scale).toBeCloseTo(1, 1);
+});
