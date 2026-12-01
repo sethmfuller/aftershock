@@ -2,7 +2,7 @@
   import { onMount, untrack } from 'svelte';
   import { replaceState } from '$app/navigation';
   import { getCountry, getEvent, listEvents } from '#lib/api.ts';
-  import type { CountryDetail, EventDetail, EventSummary } from '#lib/types.ts';
+  import type { CountryDetail, EventDetail, EventSummary, View } from '#lib/types.ts';
   import type { Mode } from '#lib/format.ts';
   import { parseMix, mixText, type Holding } from '#lib/portfolio.ts';
   import { prefs } from '#lib/prefs.svelte.ts';
@@ -18,7 +18,9 @@
   let error = $state('');
   let win = $state(0);
   let mode = $state<Mode>('z');
-  let view = $state<'map' | 'tiles'>('map');
+  let view = $state<View>('map');
+  // Compare view: the portfolio mix instead of the selected country (cmp=mix in the address).
+  let useMix = $state(false);
   let selected = $state('JP');
   let zoomed = $state(false);
   // Portfolio lens mix; lives in the address (pf=JP:40,US:60), never stored.
@@ -107,7 +109,8 @@
       const known = events.find((e) => e.id === q.get('event'));
       if (q.get('sel')) selected = q.get('sel')!.toUpperCase();
       zoomed = q.get('zoom') === '1';
-      if (q.get('view') === 'tiles') view = 'tiles';
+      if (q.get('view') === 'tiles' || q.get('view') === 'compare') view = q.get('view') as View;
+      useMix = q.get('cmp') === 'mix';
       if (q.get('mode') === 'raw') mode = 'raw';
       if (q.get('tab') === 'events' || q.get('tab') === 'country') tab = q.get('tab') as Tab;
       pendingMix = q.get('pf');
@@ -128,7 +131,8 @@
     if (!detail) return;
     const q = new URLSearchParams({ event: eventId, sel: selected });
     if (win) q.set('win', String(win));
-    if (view === 'tiles') q.set('view', 'tiles');
+    if (view !== 'map') q.set('view', view);
+    if (view === 'compare' && useMix && mix.length) q.set('cmp', 'mix');
     if (mode === 'raw') q.set('mode', 'raw');
     if (zoomed && view === 'map') q.set('zoom', '1');
     if (tab !== 'map') q.set('tab', tab);
@@ -189,7 +193,9 @@
       </div>
       <div class="pane" class:active={tab === 'map'}>
       <EventCenter
-        event={detail} {win} {mode} {view} {selected} {zoomed} {mix} onmix={(m) => (mix = m)}
+        event={detail} {events} {win} {mode} {view} {selected} {zoomed} {mix} {useMix} onmix={(m) => (mix = m)}
+        onsubject={(v) => { if (v === '__mix') useMix = true; else { useMix = false; selected = v; zoomed = false; } }}
+        onevent={(id) => load(id)}
         onwin={(i) => (win = i)} onmode={(m) => (mode = m)} onview={(v) => (view = v)}
         onpick={(code, zoom) => { selected = code; zoomed = zoom; }}
         onzoomout={() => (zoomed = false)}

@@ -235,3 +235,35 @@ test('the portfolio lens weights countries, shows the result and keeps the mix i
   await lens.getByRole('button', { name: 'Clear' }).click();
   await expect(page).not.toHaveURL(/pf=/);
 });
+
+test('compare shows one country across every event and a row opens that event', async ({ page }) => {
+  await page.goto('/?event=e1&sel=JP&view=compare');
+  const rows = page.locator('.cmp li .row');
+  await expect.poll(() => rows.count()).toBeGreaterThanOrEqual(13);
+  await expect(page.locator('.cmp .sum')).toContainText('Japan');
+  await expect(page.locator('.cmp .sum')).toContainText(/fell in \d+ of \d+ events/);
+  await expect(page.locator('section.panel .legend')).toHaveCount(0);
+  // Same number as the data for the open event.
+  const jp = await page.evaluate(async () => (await (await fetch('/data/events/e1.json')).json()).countries.find((c: { code: string }) => c.code === 'JP').z[0]);
+  const open = page.locator('.cmp .row.on .val');
+  expect(Math.abs(parseFloat((await open.innerText()).replace('x', '')) - jp)).toBeLessThan(0.06);
+  // Another country, then another event.
+  await page.locator('.cmp select').selectOption({ label: 'Germany' });
+  await expect(page.locator('.cmp .sum')).toContainText('Germany');
+  await expect(page).toHaveURL(/sel=DE/);
+  await rows.nth(1).click();
+  await expect(page.locator('.cmp .row.on')).toHaveCount(1);
+  await expect(page).toHaveURL(/view=compare/);
+  await page.getByRole('button', { name: 'World map' }).click();
+  await expect(page).not.toHaveURL(/view=/);
+});
+
+test('compare can use the portfolio mix', async ({ page }) => {
+  await page.goto('/?event=e1&view=compare&pf=JP:50,US:50&cmp=mix');
+  await expect(page.locator('.cmp .sum')).toContainText('Your portfolio');
+  await expect(page.locator('.cmp select')).toHaveValue('__mix');
+  await page.locator('.cmp select').selectOption({ label: 'France' });
+  await expect(page.locator('.cmp .sum')).toContainText('France');
+  await expect(page).not.toHaveURL(/cmp=mix/);
+  await expect(page).toHaveURL(/pf=/);
+});

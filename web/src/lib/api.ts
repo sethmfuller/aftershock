@@ -16,3 +16,16 @@ export const listEvents = () => get<EventSummary[]>(file(`${base}/events`));
 export const getEvent = (id: string) => get<EventDetail>(file(`${base}/events/${id}`));
 export const getCountry = (id: string, code: string) =>
   get<CountryDetail>(staticData ? `${base}/events/${id}/${code.toUpperCase()}.json` : `${base}/events/${id}/countries/${code}`);
+
+// Every event's detail, for the compare view. Each is fetched once and kept; a failed fetch is forgotten so
+// a retry asks again.
+const detailCache = new Map<string, Promise<EventDetail>>();
+export function getEventCached(id: string): Promise<EventDetail> {
+  let p = detailCache.get(id);
+  if (!p) {
+    p = getEvent(id);
+    p.catch(() => detailCache.delete(id));
+    detailCache.set(id, p);
+  }
+  return p;
+}

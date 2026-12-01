@@ -31,7 +31,7 @@ Other web commands (run in `web/`):
 - `npm run check`: svelte-check with strict TypeScript.
 - `npm run map`: regenerates `web/src/lib/geo.json` from world-atlas.
 
-Deep links (the address also updates as you use the app): `/?event=e1&sel=JP&zoom=1&view=tiles&win=1&mode=raw&tab=country`.
+Deep links (the address also updates as you use the app): `/?event=e1&sel=JP&zoom=1&view=tiles&win=1&mode=raw&tab=country`. `view` is `tiles` or `compare` (omitted for the map); `pf=JP:40,US:60` sets the portfolio mix and `cmp=mix` makes the compare view use it.
 
 ## Cloud data (Firestore)
 

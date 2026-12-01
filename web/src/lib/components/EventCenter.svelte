@@ -1,23 +1,26 @@
 <script lang="ts">
-  import type { EventDetail } from '#lib/types.ts';
+  import { untrack } from 'svelte';
+  import type { EventDetail, EventSummary, View } from '#lib/types.ts';
   import { envelopePoints, longDate, magColor, metricText, toneFor, LEGEND, Z_STEPS, RAW_STEPS, type Mode } from '#lib/format.ts';
   import { TIPS } from '#lib/tips.ts';
   import Tip from './Tip.svelte';
   import WorldMap from './WorldMap.svelte';
   import { whenMostlyVisible } from '#lib/visible.ts';
   import TileGrid from './TileGrid.svelte';
+  import CompareView from './CompareView.svelte';
   import PortfolioLens from './PortfolioLens.svelte';
   import type { Holding } from '#lib/portfolio.ts';
 
-  let { event, win, mode, view, selected, zoomed, mix, onmix, onwin, onmode, onview, onpick, onzoomout }: {
-    event: EventDetail; win: number; mode: Mode; view: 'map' | 'tiles'; selected: string; zoomed: boolean; mix: Holding[]; onmix: (m: Holding[]) => void;
-    onwin: (i: number) => void; onmode: (m: Mode) => void; onview: (v: 'map' | 'tiles') => void;
+  let { event, events, win, mode, view, selected, zoomed, mix, useMix, onmix, onwin, onmode, onview, onpick, onzoomout, onsubject, onevent }: {
+    event: EventDetail; events: EventSummary[]; win: number; mode: Mode; view: View; useMix: boolean; onsubject: (v: string) => void; onevent: (id: string) => void; selected: string; zoomed: boolean; mix: Holding[]; onmix: (m: Holding[]) => void;
+    onwin: (i: number) => void; onmode: (m: Mode) => void; onview: (v: View) => void;
     onpick: (code: string, zoom: boolean) => void; onzoomout: () => void;
   } = $props();
 
   // A new event starts at the top of the pane, not wherever the last one was scrolled to.
   let pane: HTMLElement | undefined = $state();
-  $effect(() => { event.id; pane?.scrollTo({ top: 0 }); });
+  // (Not in the compare view, where picking a row would otherwise throw you back up from the list.)
+  $effect(() => { event.id; if (untrack(() => view) !== 'compare') pane?.scrollTo({ top: 0 }); });
   const steps = $derived((mode === 'z' ? Z_STEPS : RAW_STEPS).map((v) => (mode === 'z' ? v + 'x' : v + '%')).join(', '));
   const cs = $derived(event.countries);
   const n = $derived(cs.length);
@@ -122,6 +125,7 @@
     <span class="right">
       <button class="seg" aria-pressed={view === 'map'} onclick={() => onview('map')}>World map</button>
       <button class="seg" aria-pressed={view === 'tiles'} onclick={() => onview('tiles')}>Tiles</button>
+      <button class="seg" aria-pressed={view === 'compare'} onclick={() => onview('compare')}>Compare</button>
       <span class="label gap">Measure</span>
       <Tip text={TIPS.vsNormal} focusable={false}><button class="seg" aria-pressed={mode === 'z'} onclick={() => onmode('z')}>Vs normal</button></Tip>
       <Tip text={TIPS.rawMove} focusable={false}><button class="seg" aria-pressed={mode === 'raw'} onclick={() => onmode('raw')}>% move</button></Tip>
@@ -131,17 +135,21 @@
   <div class="viz m2">
   {#if view === 'map'}
     <WorldMap eventId={event.id} countries={cs} {win} {mode} {selected} {zoomed} {onpick} {onzoomout} />
+  {:else if view === 'compare'}
+    <CompareView {events} current={event.id} {selected} {win} windowLabel={event.windows[win]} {mode} {mix} {useMix} {onsubject} {onevent} />
   {:else}
     <TileGrid countries={cs} {win} {mode} {selected} onpick={(c) => onpick(c, false)} />
   {/if}
   </div>
 
+  {#if view !== 'compare'}
   <div class="legend mono m3">
     <span>Fell</span>
     {#each LEGEND as c}<i style:background={c}></i>{/each}
     <span>Rose</span>
     <span class="legnote">{mode === 'z' ? 'Colour shows how unusual the move is for each country.' : 'Colour shows the raw percent move.'} Shades step up at {steps}, in either direction; gray is smaller.</span>
   </div>
+  {/if}
   <div class="m6"><PortfolioLens {event} {win} {mix} {onmix} /></div>
   <div class="method">{event.method_note}</div>
 </section>

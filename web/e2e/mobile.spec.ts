@@ -108,6 +108,7 @@ test('pinching the map zooms it, and World view resets it', async ({ page }) => 
   expect(await scale()).toBeCloseTo(1, 1);
   // Bring the map above the fixed bottom bars first, or the touches land on them.
   await page.locator('.map').evaluate((el) => el.scrollIntoView({ block: 'start' }));
+  await expect.poll(async () => (await page.locator('.map').boundingBox())!.y).toBeLessThan(40);
   const box = (await page.locator('.map').boundingBox())!;
   const cx = box.x + box.width / 2, cy = box.y + 100;
   const cdp = await page.context().newCDPSession(page);
