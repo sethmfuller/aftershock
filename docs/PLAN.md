@@ -137,7 +137,7 @@ Not tied to a stage; pick up when convenient.
 - Visitor analytics: Google Analytics 4 added 2026-12-01 on branch `add-google-analytics` (measurement ID `G-TT2HC7KF35`; stats appear after the branch is merged and deployed). A cookie notice (Accept or Decline, shown to every visitor) gates it, added the same day: nothing loads from Google until accepted. Open: a way to change the choice later (a footer link), and whether to mention analytics elsewhere on the site.
 - Refusal fallbacks for the explanation model are off. Current API guidance is to turn them on for Opus 5.5; they cost something only when a request is refused. Your call.
 
-- Portfolio lens (2026-12-01, same branch): visitors enter a country mix and see how it would have moved (docs/DESIGN.md). Open: no preset mixes, no comparison across all events, and it uses country ETFs, not real holdings. The map ripple (WebGL shockwave and CSS rings) was removed the same day at the owner's request; the epicentre data in `EPICENTRES` and the API is now unused and can be deleted if the owner wants. The pane-wide quake on switching events is still there.
+- Portfolio lens (2026-12-01, same branch): visitors enter a country mix and see how it would have moved (docs/DESIGN.md). Open: no preset mixes, no comparison across all events, and it uses country ETFs, not real holdings. The map ripple (WebGL shockwave and CSS rings) was removed the same day at the owner's request; the epicentre data in `EPICENTRES` and the API is now unused and can be deleted if the owner wants. The pane-wide quake on switching events was removed 2026-12-01 as well.
 
 ## Open risks
 

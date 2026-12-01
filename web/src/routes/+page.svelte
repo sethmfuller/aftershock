@@ -80,33 +80,6 @@
     } catch { /* cancelled or blocked: nothing to do */ }
   }
 
-  // Magnitude-scaled quake: when the user picks another event, the three panes ripple through an SVG
-  // displacement filter for about 0.7 s. The push is (magnitude / 10)^3 * 18 px, so a 7.3 moves text a
-  // few pixels and a 5 barely at all. Skipped for the first load, for reduced motion and without a magnitude.
-  let colsEl: HTMLElement | undefined = $state();
-  let quakeMap: SVGFEDisplacementMapElement | undefined = $state();
-  let quakeNoise: SVGFETurbulenceElement | undefined = $state();
-  let quaking = 0;
-  function quake(magnitude: number | null) {
-    if (magnitude == null || !colsEl || !quakeMap || !quakeNoise) return;
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const amp = Math.min(12, (magnitude / 10) ** 3 * 18);
-    if (amp < 1) return;
-    const cols = colsEl, map = quakeMap, noise = quakeNoise;
-    const id = ++quaking;
-    const start = performance.now();
-    cols.style.filter = 'url(#quake)';
-    const frame = (now: number) => {
-      const t = (now - start) / 700;
-      if (id !== quaking) return;
-      if (t >= 1) { cols.style.filter = ''; return; }
-      map.setAttribute('scale', String(amp * (1 - t) ** 2));
-      noise.setAttribute('seed', String(Math.floor(t * 14)));
-      requestAnimationFrame(frame);
-    };
-    requestAnimationFrame(frame);
-  }
-
   async function load(id: string) {
     eventId = id;
     try {
@@ -119,7 +92,6 @@
       const first = detail === null;
       if (first && pendingMix) mix = parseMix(pendingMix, new Set(d.countries.map((c) => c.code)));
       detail = d;
-      if (!first) quake(d.magnitude);
     } catch (e) {
       error = String(e);
     }
@@ -184,12 +156,6 @@
 <svelte:head><title>Aftershock Earth</title></svelte:head>
 
 <div class="page">
-  <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
-    <filter id="quake" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-      <feTurbulence bind:this={quakeNoise} type="fractalNoise" baseFrequency="0.011 0.02" numOctaves="2" seed="1" result="n" />
-      <feDisplacementMap bind:this={quakeMap} in="SourceGraphic" in2="n" scale="0" xChannelSelector="R" yChannelSelector="G" />
-    </filter>
-  </svg>
   <header>
     <div class="brand">
       <svg class="seismo" viewBox="0 0 40 28" role="img" aria-label="Seismograph line" width="40" height="28">
@@ -217,7 +183,7 @@
     </div>
   {:else}
     <!-- svelte-ignore a11y_no_static_element_interactions -->
-    <div class="cols" bind:this={colsEl} ontouchstart={swipeStart} ontouchend={swipeEnd}>
+    <div class="cols" ontouchstart={swipeStart} ontouchend={swipeEnd}>
       <div class="pane" class:active={tab === 'events'}>
       <EventList {events} selected={eventId} onpick={(id) => { win = 0; load(id); goTab('map'); }} />
       </div>
@@ -273,7 +239,6 @@
     .shake span, .brand:hover .shake span { animation: none; }
     .seismo polyline, .brand:hover .seismo polyline { animation: none; stroke-dashoffset: 0; }
   }
-  .defs { position: absolute; pointer-events: none; }
   .sub { margin-top: 4px; }
   .right { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
   .retry { margin-left: 8px; }
