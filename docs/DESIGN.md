@@ -187,7 +187,7 @@ Consequence of the caches: restart the API after changing prices or holdings. Ex
 
 ## 10. Front end
 
-Stack: SvelteKit 3, Svelte 5 (runes), TypeScript strict, `adapter-static` with an SPA fallback, `ssr = false`. Config is in `vite.config.ts` (the adapter and the `/api` proxy to port 8000). Source files import from `src/lib` through package.json subpath imports (`"imports": {"#lib/*": "./src/lib/*"}` in `web/package.json`), written with the file extension (`#lib/format.ts`, `#lib/prefs.svelte.ts`) because TypeScript does not guess extensions for subpath imports; `tsconfig.json` sets `allowImportingTsExtensions` for that. This replaced the `$lib` alias, which SvelteKit 3 deprecates. Fonts load from Google Fonts in `app.html`.
+Stack: SvelteKit 3, Svelte 5 (runes), TypeScript strict, `adapter-static` with an SPA fallback, `ssr = false`. Config is in `vite.config.ts` (the adapter and the `/api` proxy to port 8000). Source files import from `src/lib` through package.json subpath imports (`"imports": {"#lib/*": "./src/lib/*"}` in `web/package.json`), written with the file extension (`#lib/format.ts`, `#lib/prefs.svelte.ts`) because TypeScript does not guess extensions for subpath imports; `tsconfig.json` sets `allowImportingTsExtensions` for that. This replaced the `$lib` alias, which SvelteKit 3 deprecates. Fonts load from Google Fonts in `app.html`. The Google Analytics 4 gtag snippet (`G-TT2HC7KF35`) is also in `app.html`; it is not loaded or tested in the Playwright suite beyond the page still loading.
 
 ### State and data flow
 
