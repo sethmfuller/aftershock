@@ -4,7 +4,9 @@ import { defineConfig, devices } from '@playwright/test';
 // (scripts/export_static.py). Set PW_CHROME to use an installed Chromium-based browser instead of
 // Playwright's own download (for example Brave or Chrome).
 const executablePath = process.env.PW_CHROME || undefined;
-const use = { launchOptions: { executablePath } };
+// Every test starts with the analytics notice already declined so it never covers the page; consent.spec.ts clears this.
+const declined = { cookies: [], origins: [{ origin: 'http://localhost:4174', localStorage: [{ name: 'aftershock.analytics', value: 'denied' }] }] };
+const use = { launchOptions: { executablePath }, storageState: declined };
 
 export default defineConfig({
   testDir: 'e2e',
@@ -20,7 +22,7 @@ export default defineConfig({
   },
   use: { baseURL: 'http://localhost:4174', trace: 'retain-on-failure', ...use },
   projects: [
-    { name: 'desktop', testMatch: /desktop\.spec\.ts/, use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 }, ...use } },
+    { name: 'desktop', testMatch: /(desktop|consent)\.spec\.ts/, use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 }, ...use } },
     { name: 'mobile', testMatch: /mobile\.spec\.ts/, use: { ...devices['Pixel 5'], ...use } }
   ]
 });

@@ -134,7 +134,7 @@ Streaming prices, ripple animation and contagion order. Needs a data source with
 Not tied to a stage; pick up when convenient.
 
 - The original brief aimed for 15 to 20 curated events (there are 8; stage 3 adds more over time) (currency history alongside the ETFs: done 2026-11-29 on branch `small-fixes-and-currency`; it reaches the live site after that branch is merged and a deploy run with "Fetch new prices" has loaded the pairs into Firestore).
-- Visitor analytics: Google Analytics 4 added 2026-12-01 on branch `add-google-analytics` (measurement ID `G-TT2HC7KF35`; stats appear after the branch is merged and deployed). Open: a consent banner for EU and UK visitors (GA4 sets cookies; your call whether to add one), and whether to mention analytics on the site.
+- Visitor analytics: Google Analytics 4 added 2026-12-01 on branch `add-google-analytics` (measurement ID `G-TT2HC7KF35`; stats appear after the branch is merged and deployed). A cookie notice (Accept or Decline, shown to every visitor) gates it, added the same day: nothing loads from Google until accepted. Open: a way to change the choice later (a footer link), and whether to mention analytics elsewhere on the site.
 - Refusal fallbacks for the explanation model are off. Current API guidance is to turn them on for Opus 5.5; they cost something only when a request is refused. Your call.
 
 ## Open risks
