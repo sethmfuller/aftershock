@@ -4,6 +4,7 @@
   import { getCountry, getEvent, listEvents } from '#lib/api.ts';
   import type { CountryDetail, EventDetail, EventSummary } from '#lib/types.ts';
   import type { Mode } from '#lib/format.ts';
+  import { parseMix, mixText, type Holding } from '#lib/portfolio.ts';
   import { prefs } from '#lib/prefs.svelte.ts';
   import { metricText, pct2, toneFor } from '#lib/format.ts';
   import EventList from '#lib/components/EventList.svelte';
@@ -20,6 +21,8 @@
   let view = $state<'map' | 'tiles'>('map');
   let selected = $state('JP');
   let zoomed = $state(false);
+  // Portfolio lens mix; lives in the address (pf=JP:40,US:60), never stored.
+  let mix = $state<Holding[]>([]);
   let countryDetail = $state<CountryDetail | null>(null);
   let countryError = $state('');
   // Below 1000px only one pane shows at a time, chosen from the bottom bar.
@@ -114,6 +117,7 @@
       // A recent event may not have data for the chosen window yet.
       if (!d.countries.some((c) => c.moves[win] != null)) win = 0;
       const first = detail === null;
+      if (first && pendingMix) mix = parseMix(pendingMix, new Set(d.countries.map((c) => c.code)));
       detail = d;
       if (!first) quake(d.magnitude);
     } catch (e) {
@@ -121,6 +125,7 @@
     }
   }
 
+  let pendingMix: string | null = null;
   async function init() {
     error = '';
     try {
@@ -133,6 +138,7 @@
       if (q.get('view') === 'tiles') view = 'tiles';
       if (q.get('mode') === 'raw') mode = 'raw';
       if (q.get('tab') === 'events' || q.get('tab') === 'country') tab = q.get('tab') as Tab;
+      pendingMix = q.get('pf');
       win = Math.min(3, Math.max(0, Number(q.get('win') ?? 0) || 0));
       if (events.length) await load((known ?? events[0]).id);
     } catch (e) {
@@ -154,6 +160,7 @@
     if (mode === 'raw') q.set('mode', 'raw');
     if (zoomed && view === 'map') q.set('zoom', '1');
     if (tab !== 'map') q.set('tab', tab);
+    if (mix.length) q.set('pf', mixText(mix));
     const url = '?' + q.toString();
     // untrack: the router reads its own state inside replaceState, which must not re-run this effect.
     untrack(() => { try { replaceState(url, {}); } catch { /* router not ready yet */ } });
@@ -216,7 +223,7 @@
       </div>
       <div class="pane" class:active={tab === 'map'}>
       <EventCenter
-        event={detail} {win} {mode} {view} {selected} {zoomed}
+        event={detail} {win} {mode} {view} {selected} {zoomed} {mix} onmix={(m) => (mix = m)}
         onwin={(i) => (win = i)} onmode={(m) => (mode = m)} onview={(v) => (view = v)}
         onpick={(code, zoom) => { selected = code; zoomed = zoom; }}
         onzoomout={() => (zoomed = false)}
