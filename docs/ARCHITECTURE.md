@@ -134,6 +134,7 @@ The API uses in-process `lru_cache` for computed events, price series and holdin
 - The API is read-only (GET only) and unauthenticated. CORS allows only `http://localhost:5173`; change it before deploying.
 - `ANTHROPIC_API_KEY` is read from the environment by the generation script only. The server never reads it and no key belongs in the repository.
 - No user input reaches SQL except path parameters, which are used only to look up fixed lists or as bound query parameters.
+- Visitor analytics: Google Analytics 4 (measurement ID `G-TT2HC7KF35`, public by design) loads only after the viewer accepts the cookie notice (`ConsentNotice.svelte`, `web/src/lib/analytics.ts`); the choice is kept in this browser's localStorage (`aftershock.analytics`). Until then nothing is requested from Google. It sets cookies and sends visits to Google. Stats are in analytics.google.com, not in this repository.
 - Third-party data is stored in the owner's private Firestore database and a local file; nothing from users is stored. `firestore.rules` denies all client access.
 - CI uses one service account stored in the GitHub secret `GCP_SERVICE_ACCOUNT` (roles: Firebase Hosting Admin, Cloud Datastore User, plus what `firebase deploy` needs for rules). The key is never in the repository or in chat; it expires 2028-11-27, so rotate it before then. Anyone who can push to `main` or edit workflows can use it, so protect the branch.
 
