@@ -3,7 +3,7 @@ export const TIPS = {
   magnitude:
     'An earthquake-style score for the whole event: 3.6 + 1.5 × the average of how unusual each country\'s event-day move was (capped at 9.9). It is a made-up scale for comparing events, not a standard measure.',
   fell:
-    'Countries whose ETF closed lower than its last close before the event, measured to the selected point (event day, +1 day, +1 week or +1 month).',
+    'Countries whose ETF closed lower than its last close before the event, measured to the point on show (event day, +1 day, +1 week, +1 month, or the replay day).',
   fellList:
     'Countries whose ETF fell on the event day: the first close on or after the event date compared with the close before it.',
   largestFall:
@@ -23,7 +23,17 @@ export const TIPS = {
   howUnusual:
     'Move ÷ (normal daily swing × √trading days in the window). Under 1x is a normal day, 1 to 2x notable, 2 to 3x large, above 3x extreme. The sign (rose or fell) is shown by colour.',
   reaction:
-    'Line: each day\'s return relative to the country\'s normal daily swing, from 10 trading days before to 30 after the event (dashed line = event day). Numbers below: the cumulative move since the pre-event close at each window.',
+    'Line: the percent move since the last close before the event, day by day (blue above that close, red below it; flat before the event). Bars underneath: each day\'s own return relative to the country\'s normal daily swing, from 10 trading days before to 30 after. The dashed line is the event day. Point at the chart to read any day.',
+  recovery:
+    'From the daily closes of the country\'s ETF, up to 30 trading days after the event. Lowest close: the biggest drop below the last close before the event. Back above: the first close at or above that pre-event close after having closed below it. It says nothing about why.',
+  backAbove:
+    'Of the countries whose ETF closed below its pre-event close at some point in the days shown, the median number of trading days from the event day to the first close back at or above it. Only up to 30 trading days are looked at, and countries that are not back yet are left out of the median.',
+  replay:
+    'Steps the map through every trading day after the event, colouring each country by its move since the last close before the event. Drag along the trace to pick a day yourself.',
+  paths:
+    'One line per country: the percent move of its ETF since the last close before the event, for up to 30 trading days. Every line starts at zero. Lines ending above zero are blue and below zero red; the selected country is white.',
+  spread:
+    'Each dot is a country, placed by the value on show (how unusual its move is, or its percent move). Dots that would overlap are stacked; only the left-to-right position carries meaning.',
   why:
     'Written only from the evidence shown (the move, the contributors and the source headlines). It is labelled likely cause, possible cause or no clear cause, and nothing is stated as a cause without evidence.',
   contributors:

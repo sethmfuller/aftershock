@@ -1,4 +1,4 @@
-export type View = 'map' | 'tiles' | 'compare';
+export type View = 'map' | 'tiles' | 'compare' | 'patterns';
 export interface TracePoint { offset: number; date: string; z: number | null; cum: number }
 export interface WorldPoint { offset: number; z: number }
 export interface EventSummary {

@@ -41,7 +41,7 @@ test('the selected-country bar opens the country pane', async ({ page }) => {
 });
 
 test('the page never scrolls sideways', async ({ page }) => {
-  for (const q of ['', '&view=tiles', '&zoom=1&sel=JP', '&tab=events', '&tab=country']) {
+  for (const q of ['', '&view=tiles', '&view=compare', '&view=patterns', '&zoom=1&sel=JP', '&tab=events', '&tab=country']) {
     await page.goto('/?event=e1' + q);
     await expect(page.locator('nav[aria-label=Sections]')).toBeVisible();
     await page.waitForTimeout(300);
@@ -120,4 +120,23 @@ test('pinching the map zooms it, and World view resets it', async ({ page }) => 
   await expect.poll(scale).toBeGreaterThan(2);
   await page.getByRole('button', { name: 'World view' }).click();
   await expect.poll(scale).toBeCloseTo(1, 1);
+});
+
+test('the replay plays on a phone and dragging the trace does not change pane', async ({ page }) => {
+  await page.goto('/?event=e1');
+  const slider = page.getByRole('slider', { name: 'Day shown on the map' });
+  await slider.scrollIntoViewIfNeeded();
+  await page.getByRole('button', { name: 'Play replay' }).click();
+  await expect.poll(async () => Number(await slider.getAttribute('aria-valuenow'))).toBeGreaterThanOrEqual(2);
+  await page.getByRole('button', { name: 'Pause replay' }).click();
+  await expect(page.locator('.picked')).toContainText('Japan');
+  const box = (await slider.boundingBox())!;
+  await swipe(page, [box.x + box.width - 20, box.y + 30], [box.x + 40, box.y + 34]);
+  await expect(current(page)).toHaveText('Reaction');
+});
+
+test('the patterns table scrolls inside its own box', async ({ page }) => {
+  await page.goto('/?event=e1&view=patterns');
+  await expect(page.locator('.pat tbody tr')).toHaveCount(23);
+  expect(await page.locator('.pat .wrap').evaluate((el) => el.scrollWidth > el.clientWidth)).toBe(true);
 });

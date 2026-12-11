@@ -72,7 +72,7 @@ Two principles shape everything:
 | Holdings and attribution | `backend/nport.py`, `backend/figi.py`, `scripts/import_nport.py`, `backend/holdings.py` | Reads SEC N-PORT holdings, maps ISINs to Yahoo symbols through OpenFIGI, computes contribution = weight x company move, with the move taken over the same dates as the fund's window. `holdings.py` also holds the older iShares-file parser (private use only). |
 | Explanations | `backend/explain.py`, `scripts/generate_explanations.py` | Builds an evidence packet, calls the model once per country and event, validates the answer, caches it. |
 | API | `backend/api.py` | FastAPI read-only JSON endpoints; computes per-event results once and caches them. |
-| Web app | `web/` | SvelteKit + TypeScript single-page app. Renders list, map, tiles and panels. |
+| Web app | `web/` | SvelteKit + TypeScript single-page app. Renders the event list, the map or tiles with a day-by-day replay, the compare and patterns views, the charts and the country panel. Some figures (replay day, recovery, rank, patterns) are worked out in the browser from the event detail (`web/src/lib/frame.ts`). |
 | Map data | `web/scripts/build_map.mjs` -> `web/src/lib/geo.json` | Precomputed SVG paths from world-atlas 110m, Natural Earth projection. |
 
 ## 4. Data flow
@@ -90,8 +90,8 @@ Two principles shape everything:
 
 **Render (browser)**
 
-1. The page fetches the event list, then the first event's detail, then the selected country's detail.
-2. All view state (event, window, measure mode, map or tiles, selected country, zoom) lives in the page component; every pane is a pure function of that state plus the fetched data.
+1. The page fetches the event list, then the first event's detail, then the selected country's detail. After that it fetches the other events' details in idle time (thirteen small JSON files), so switching events and the compare and patterns views are immediate.
+2. All view state (event, window or replay day, measure mode, view, selected country, zoom) lives in the page component; every pane is a pure function of that state plus the fetched data.
 
 ## 5. Runtime topology
 
