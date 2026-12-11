@@ -88,23 +88,26 @@
 </div>
 
 <style>
-  .cmp { background: var(--page); border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; }
+  .cmp { background: var(--page); border: 1px solid var(--line); border-radius: var(--r); padding: 16px; display: flex; flex-direction: column; gap: 12px; }
   .top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
   .pick { display: flex; align-items: center; gap: 8px; }
-  select { background: var(--panel); color: var(--text); border: 1px solid var(--outline); border-radius: 4px; padding: 6px 8px; font: inherit; min-height: 32px; }
-  .sum { margin: 0; font-size: 14px; line-height: 1.6; }
+  select { background-color: var(--raise); color: var(--text); border: 1px solid var(--outline); border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 14px; font-weight: 600; min-height: 34px; }
+  .sum { margin: 0; font-size: 15px; line-height: 1.6; text-wrap: pretty; }
   .muted { color: var(--muted); font-size: 12px; }
   .mono { font-family: var(--mono); font-weight: 500; }
   .rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-  .row { width: 100%; display: grid; grid-template-columns: 92px minmax(0, 1fr) 36px minmax(80px, 160px) 92px; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 4px; background: transparent; border: 1px solid transparent; text-align: left; color: var(--text); }
-  .row:hover { background: var(--panel); }
-  .row.on { border-color: var(--accent); background: var(--panel); }
+  li { animation: rowin 0.4s var(--ease) both; }
+  li:nth-child(n + 2) { animation-delay: 30ms; } li:nth-child(n + 4) { animation-delay: 60ms; } li:nth-child(n + 6) { animation-delay: 90ms; } li:nth-child(n + 8) { animation-delay: 120ms; } li:nth-child(n + 10) { animation-delay: 150ms; } li:nth-child(n + 12) { animation-delay: 180ms; }
+  @keyframes rowin { from { opacity: 0; transform: translateX(-6px); } }
+  .row { width: 100%; display: grid; grid-template-columns: 88px minmax(0, 1.5fr) 38px minmax(70px, 1fr) 76px; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--r2); background: transparent; border: 1px solid transparent; text-align: left; color: var(--text); }
+  .row:hover { background: rgba(255, 255, 255, 0.05); }
+  .row.on { border-color: rgba(76, 139, 255, 0.7); background: rgba(76, 139, 255, 0.1); box-shadow: inset 3px 0 0 var(--accent); }
   .date { font-family: var(--mono); font-size: 10px; color: var(--muted); }
   .title { font-size: 13px; line-height: 1.3; min-width: 0; }
-  .mag { font-family: var(--mono); font-size: 10px; color: #fff; text-align: center; border-radius: 999px; padding: 2px 0; }
+  .mag { font-family: var(--mono); font-size: 10px; font-weight: 600; color: #fff; text-align: center; border-radius: 999px; padding: 2px 0; }
   .bar { position: relative; height: 14px; }
   .bar .mid { position: absolute; left: 50%; top: 0; bottom: 0; border-left: 1px solid var(--outline); }
-  .bar .fill { position: absolute; top: 3px; height: 8px; border-radius: 2px; }
+  .bar .fill { position: absolute; top: 3px; height: 8px; border-radius: 4px; transition: left 0.5s var(--ease), width 0.5s var(--ease), background-color 0.3s ease; box-shadow: 0 0 10px -2px currentColor; }
   .val { text-align: right; font-size: 12px; white-space: nowrap; }
   .val small { display: block; font-size: 10px; color: var(--muted); }
   .msg, .note { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }

@@ -19,6 +19,15 @@
     const w = Number(v);
     if (Number.isFinite(w) && w > 0) onmix(mix.map((h) => (h.code === code ? { ...h, weight: Math.min(1000, w) } : h)));
   };
+  // Ready-made mixes with plain, stated weights (equal shares), so nothing about them is invented.
+  const have = (codes: string[]) => codes.filter((c) => event.countries.some((x) => x.code === c));
+  const PRESETS = $derived([
+    { label: 'G7, equal shares', codes: ['US', 'CA', 'GB', 'FR', 'DE', 'IT', 'JP'] },
+    { label: 'Asia, equal shares', codes: ['JP', 'CN', 'KR', 'TW', 'IN', 'ID', 'AU'] },
+    { label: `All ${event.countries.length}, equal shares`, codes: event.countries.map((c) => c.code) }
+  ]);
+  const usePreset = (codes: string[]) => onmix(have(codes).map((code) => ({ code, weight: 10 })));
+  const tones = $derived(new Map(res.lines.map((l) => [l.code, l.move])));
   function add(e: Event & { currentTarget: HTMLSelectElement }) {
     const code = e.currentTarget.value;
     e.currentTarget.value = '';
@@ -27,8 +36,18 @@
 </script>
 
 <details class="lens" open={mix.length > 0}>
-  <summary><span class="label">Your portfolio</span> <span class="hint">how a mix of countries would have fared</span></summary>
+  <summary><span class="ic" aria-hidden="true"></span><span class="label">Your portfolio</span> <span class="hint">how a mix of countries would have fared</span><span class="chev" aria-hidden="true"></span></summary>
   <div class="body">
+    {#if mix.length}
+      <div class="mixbar" aria-hidden="true">
+        {#each mix as h (h.code)}<i style:flex-grow={h.weight} style:background={toneFor(tones.get(h.code) ?? null)} title={name(h.code)}></i>{/each}
+      </div>
+    {:else}
+      <div class="presets">
+        <span class="hint">Try one:</span>
+        {#each PRESETS as p}<button class="seg" onclick={() => usePreset(p.codes)}>{p.label}</button>{/each}
+      </div>
+    {/if}
     {#each mix as h (h.code)}
       <div class="row">
         <span class="nm">{name(h.code)}</span>
@@ -73,28 +92,41 @@
 </details>
 
 <style>
-  .lens { background: var(--page); border: 1px solid var(--line); border-radius: 6px; padding: 12px 16px; }
-  summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; }
+  .lens { background: var(--page); border: 1px solid var(--line); border-radius: var(--r); padding: 14px 16px; transition: border-color 0.2s ease; }
+  .lens:hover, .lens[open] { border-color: var(--outline); }
+  summary { cursor: pointer; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; list-style: none; }
+  summary::-webkit-details-marker { display: none; }
+  summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px; }
+  .ic { width: 18px; height: 18px; border-radius: 50%; background: conic-gradient(var(--rose) 0 38%, var(--fell) 38% 64%, #fff 64% 80%, rgba(255, 255, 255, 0.25) 80%); -webkit-mask: radial-gradient(circle, transparent 4.5px, #000 5px); mask: radial-gradient(circle, transparent 4.5px, #000 5px); }
+  .chev { margin-left: auto; width: 7px; height: 7px; border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted); rotate: -45deg; transition: rotate 0.25s var(--ease); }
+  .lens[open] .chev { rotate: 45deg; }
   .hint { font-size: 12px; color: var(--muted); }
-  .body { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .body { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; animation: open 0.35s var(--ease) both; }
+  @keyframes open { from { opacity: 0; transform: translateY(-6px); } }
+  .presets { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+  .presets .seg { min-height: 30px; padding: 4px 12px; }
+  .mixbar { display: flex; gap: 2px; height: 8px; border-radius: 4px; overflow: hidden; margin-bottom: 4px; }
+  .mixbar i { flex-basis: 0; min-width: 2px; opacity: 0.85; transition: flex-grow 0.4s var(--ease), background-color 0.3s ease; }
   .row { display: grid; grid-template-columns: 1fr 84px 44px 32px; align-items: center; gap: 8px; font-size: 14px; }
-  input, select { background: var(--panel); color: var(--text); border: 1px solid var(--outline); border-radius: 4px; padding: 6px 8px; font: inherit; min-height: 32px; width: 100%; }
+  input, select { background-color: var(--raise); color: var(--text); border: 1px solid var(--outline); border-radius: 8px; padding: 6px 10px; font: inherit; min-height: 34px; width: 100%; box-sizing: border-box; }
+  input { font-family: var(--mono); font-size: 13px; }
   .share { font-family: var(--mono); font-size: 12px; color: var(--muted); text-align: right; }
-  .x { width: 32px; height: 32px; border-radius: 4px; background: transparent; border: 1px solid var(--outline); color: var(--muted); font-size: 18px; line-height: 1; }
-  .x:hover { color: var(--text); }
+  .x { width: 32px; height: 32px; border-radius: 8px; background: transparent; border: 1px solid var(--line); color: var(--muted); font-size: 18px; line-height: 1; text-align: center; padding: 0; }
+  .x:hover { color: var(--fell); border-color: var(--fell); }
   .add select { max-width: 280px; }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-  .out { margin-top: 4px; display: flex; flex-direction: column; gap: 10px; }
+  .out { margin-top: 6px; display: flex; flex-direction: column; gap: 10px; }
   .wins { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-  .w { border: 1px solid var(--line); border-radius: 6px; padding: 8px 10px; }
-  .w.on { border-color: var(--accent); }
-  .w .label { font-size: 10px; letter-spacing: 0.05em; }
-  .big { margin-top: 4px; font-weight: 700; font-size: 20px; letter-spacing: -0.02em; font-family: var(--mono); }
-  .lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+  .w { border: 1px solid var(--line); border-radius: var(--r2); padding: 9px 11px; background: rgba(255, 255, 255, 0.02); transition: border-color 0.25s ease, background-color 0.25s ease, box-shadow 0.25s ease; }
+  .w.on { border-color: rgba(76, 139, 255, 0.8); background: rgba(76, 139, 255, 0.1); box-shadow: 0 0 18px -4px rgba(76, 139, 255, 0.6); }
+  .w .label { font-size: 10px; letter-spacing: 0.06em; }
+  .big { margin-top: 4px; font-weight: 600; font-size: 20px; letter-spacing: -0.03em; font-family: var(--mono); }
+  .lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 5px; font-size: 13px; }
   .lines li { display: flex; justify-content: space-between; gap: 12px; }
   .lines small { color: var(--muted); font-family: var(--mono); font-size: 11px; margin-left: 6px; }
   .lines b { font-family: var(--mono); font-weight: 500; white-space: nowrap; }
   .note { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
-  .clear { align-self: flex-start; background: transparent; border: 1px solid var(--outline); color: var(--muted); border-radius: 4px; padding: 4px 10px; font-size: 12px; }
+  .clear { align-self: flex-start; background: transparent; border: 1px solid var(--outline); color: var(--muted); border-radius: 999px; padding: 4px 12px; font-size: 12px; }
+  .clear:hover { color: var(--text); border-color: var(--soft); }
   @media (max-width: 700px) { .wins { grid-template-columns: repeat(2, minmax(0, 1fr)); } .lens { padding: 12px; } }
 </style>

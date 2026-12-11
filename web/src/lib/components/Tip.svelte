@@ -45,22 +45,21 @@
   {@render children()}
 </span>
 {#if open && active}
-  <span class="pop" role="tooltip" style:left="{x}px" style:top="{y}px" style:width="{W}px" style:transform={below ? 'none' : 'translateY(-100%)'}>{text}</span>
+  <span class="pop" role="tooltip" style:left="{x}px" style:top="{y}px" style:width="{W}px" style:translate={below ? 'none' : '0 -100%'}>{text}</span>
 {/if}
 
 <style>
-  .tip { display: inline-block; cursor: help; text-decoration: underline dotted var(--outline); text-underline-offset: 3px; }
+  .tip { display: inline-block; cursor: help; text-decoration: underline dotted rgba(255, 255, 255, 0.22); text-underline-offset: 3px; }
   .tip:not(.off) { transition: text-decoration-color 0.18s ease; }
   .tip:not(.off):hover { text-decoration-color: var(--soft); }
   .tip.off { cursor: inherit; text-decoration: none; }
   .tip.block { display: block; }
-  .tip:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; }
+  .tip:focus-visible { outline: 1px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
   .pop {
-    position: fixed; z-index: 50; box-sizing: border-box; padding: 8px 10px; border-radius: 4px;
-    background: #14161a; border: 1px solid var(--outline); color: var(--text);
-    font: 400 12px/1.5 Inter, sans-serif; letter-spacing: 0; text-transform: none; pointer-events: none;
-    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45); animation: fadein 0.14s ease-out;
+    position: fixed; z-index: 60; box-sizing: border-box; padding: 10px 12px; border-radius: 10px;
+    background: rgba(18, 22, 31, 0.96); backdrop-filter: blur(10px); border: 1px solid var(--outline); color: var(--text);
+    font: 400 12px/1.55 var(--sans); letter-spacing: 0; text-transform: none; pointer-events: none; white-space: normal; text-align: left;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55); animation: fadein 0.16s ease-out;
   }
-  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
-  @media (prefers-reduced-motion: reduce) { .pop { animation: none; } }
+  @keyframes fadein { from { opacity: 0; transform: translateY(3px); } to { opacity: 1; } }
 </style>

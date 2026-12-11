@@ -267,3 +267,142 @@ test('compare can use the portfolio mix', async ({ page }) => {
   await expect(page).not.toHaveURL(/cmp=mix/);
   await expect(page).toHaveURL(/pf=/);
 });
+
+// ---- Replay, patterns, the spread strip, paths and recovery facts ----
+
+type Pt = { offset: number; date: string; z: number | null; cum: number };
+type C = { code: string; name: string; vol: number; moves: number[]; z: number[]; trace: Pt[] };
+const eventData = (page: import('@playwright/test').Page, id: string) =>
+  page.evaluate(async (id) => (await (await fetch(`/data/events/${id}.json`)).json()).countries, id) as Promise<C[]>;
+const zText = (v: number) => (v >= 0 ? '+' : '-') + Math.abs(v).toFixed(1) + 'x';
+const pct1 = (v: number) => (v >= 0 ? '+' : '') + v.toFixed(1) + '%';
+
+test('the trace is a slider: a picked day recolours the map with that day\'s numbers', async ({ page }) => {
+  await page.goto('/?event=e1');
+  const slider = page.getByRole('slider', { name: 'Day shown on the map' });
+  await slider.focus();
+  await page.keyboard.press('Home');
+  for (let i = 0; i < 3; i++) await page.keyboard.press('ArrowRight');
+  await expect(slider).toHaveAttribute('aria-valuenow', '3');
+  await expect(page.locator('.map .when')).toContainText('Day +3');
+  // No window button is pressed while a replay day is on show.
+  await expect(page.getByRole('button', { name: 'Event day' })).toHaveAttribute('aria-pressed', 'false');
+  const us = (await eventData(page, 'e1')).find((c) => c.code === 'US')!;
+  const cum = us.trace.find((p) => p.offset === 3)!.cum;
+  await expect(page.locator('path[aria-label^="United States"]')).toHaveAttribute('aria-label', `United States, ${zText(cum / (us.vol * Math.sqrt(4)))}`);
+  await page.getByRole('button', { name: '% move' }).click();
+  await expect(page.locator('path[aria-label^="United States"]')).toHaveAttribute('aria-label', `United States, ${pct1(cum)}`);
+  // The replay is not part of the address, and leaving it returns to the window.
+  await expect(page).not.toHaveURL(/day=/);
+  await page.getByRole('button', { name: 'Exit replay' }).click();
+  await expect(page.getByRole('button', { name: 'Event day' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.map .when')).toContainText('Event day');
+});
+
+test('a replay day at a window\'s offset shows the same numbers as that window', async ({ page }) => {
+  await page.goto('/?event=e1&mode=raw');
+  const label = () => page.locator('path[aria-label^="Japan"]').getAttribute('aria-label');
+  await page.getByRole('button', { name: '+1 week' }).click();
+  const atWindow = await label();
+  const slider = page.getByRole('slider', { name: 'Day shown on the map' });
+  await slider.focus();
+  await page.keyboard.press('Home');
+  for (let i = 0; i < 5; i++) await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.map .when')).toContainText('Day +5');
+  expect(await label()).toBe(atWindow);
+});
+
+test('play runs the replay forward, pause stops it, and r does both', async ({ page }) => {
+  await page.goto('/?event=e1');
+  const slider = page.getByRole('slider', { name: 'Day shown on the map' });
+  const now = async () => Number(await slider.getAttribute('aria-valuenow'));
+  await page.getByRole('button', { name: 'Play replay' }).click();
+  await expect.poll(now).toBeGreaterThanOrEqual(2);
+  await page.getByRole('button', { name: 'Pause replay' }).click();
+  const stopped = await now();
+  await page.waitForTimeout(900);
+  expect(await now()).toBe(stopped);
+  await page.keyboard.press('r');
+  await expect(page.getByRole('button', { name: 'Pause replay' })).toBeVisible();
+  await page.keyboard.press('r');
+  await expect(page.getByRole('button', { name: 'Play replay' })).toBeVisible();
+  // Picking a window or another event ends it.
+  await page.keyboard.press('2');
+  await expect(page.getByRole('button', { name: '+1 day' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByRole('button', { name: 'Exit replay' })).toHaveCount(0);
+});
+
+test('patterns shows every country against every event and a cell opens that pair', async ({ page }) => {
+  await page.goto('/?event=e1&sel=JP&view=patterns');
+  await expect(page.getByRole('button', { name: 'Patterns' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('.pat tbody tr')).toHaveCount(23);
+  const events = await page.evaluate(async () => (await (await fetch('/data/events.json')).json()).length);
+  await expect(page.locator('.pat tbody tr').first().locator('.cell')).toHaveCount(events);
+  await expect(page.locator('.pat .facts')).toContainText(/Japan\s*fell in \d+ of \d+/);
+  await expect(page.locator('section.panel .legend')).toHaveCount(1);
+  // The cell's label carries the same number as the data.
+  const jp = (await eventData(page, 'e1')).find((c) => c.code === 'JP')!;
+  await expect(page.locator('.pat .cell.on')).toHaveAttribute('aria-label', new RegExp(`^Japan, Global sell-off.*: \\${zText(jp.z[0])}$`));
+  await page.locator('.pat .cell[aria-label^="Germany, US announces sweeping tariffs"]').click();
+  await expect(page).toHaveURL(/event=e2/);
+  await expect(page).toHaveURL(/sel=DE/);
+  await expect(page).toHaveURL(/view=patterns/);
+  await expect(centre(page).locator('h2')).toHaveText(TARIFFS);
+  await expect(page.locator('.pat .cell.on')).toHaveCount(1);
+});
+
+test('the spread strip has a dot per country, on the right side of zero, and picks a country', async ({ page }) => {
+  await page.goto('/?event=e5'); // every market fell on the day
+  await expect(page.locator('.spread .bub')).toHaveCount(23);
+  await page.waitForTimeout(700); // dots slide into place
+  const zero = (await page.locator('.spread .zero').boundingBox())!.x;
+  for (const b of await page.locator('.spread .bub').all()) {
+    const box = (await b.boundingBox())!;
+    expect(box.x + box.width / 2).toBeLessThan(zero);
+  }
+  await page.locator('.spread .bub[aria-label^="France"]').click();
+  await expect(country(page).locator('h2')).toHaveText('France');
+  await expect(page.locator('.spread .bub[aria-pressed=true]')).toHaveText('FR');
+});
+
+test('the country panel states the lowest close and the first close back above the pre-event level', async ({ page }) => {
+  await page.goto('/?event=e1&sel=jp');
+  const jp = (await eventData(page, 'e1')).find((c) => c.code === 'JP')!;
+  const after = jp.trace.filter((p) => p.offset >= 0);
+  const trough = after.reduce((a, p) => (p.cum < a.cum ? p : a));
+  const below = after.findIndex((p) => p.cum < 0);
+  const back = after.slice(below + 1).find((p) => p.cum >= 0);
+  const facts = country(page).locator('.facts .fact');
+  await expect(facts.nth(0).locator('.fv')).toHaveText(pct1(trough.cum));
+  await expect(facts.nth(1).locator('.fv')).toHaveText(back ? `Day +${back.offset}` : 'Not yet');
+  // The rank line and the unusualness dial agree with the data.
+  await expect(country(page).locator('.rank')).toContainText(/of 23 markets/);
+  await expect(country(page).locator('.zbig')).toHaveText(Math.abs(jp.z[0]).toFixed(1) + 'x');
+});
+
+test('the paths chart draws a line per country and the centre shows the typical recovery', async ({ page }) => {
+  await page.goto('/?event=e1');
+  await expect(page.locator('.paths path.ln:not(.sel):not(.hot)')).toHaveCount(23);
+  await expect(page.locator('.paths path.ln.sel')).toHaveCount(1);
+  await expect(page.locator('.kpis .kpi').nth(3)).toContainText(/\d+ of \d+ that fell are back/);
+});
+
+test('events can be sorted by magnitude', async ({ page }) => {
+  await page.goto('/');
+  const events: { title: string; magnitude: number }[] = await page.evaluate(async () => (await fetch('/data/events.json')).json());
+  const strongest = [...events].sort((a, b) => b.magnitude - a.magnitude)[0];
+  await page.getByRole('button', { name: 'Sort events by magnitude' }).click();
+  await expect(page.locator('.card').first()).toContainText(strongest.title);
+  await page.getByRole('button', { name: 'Sort events by date' }).click();
+  await expect(page.locator('.card').first()).toContainText(events[0].title);
+});
+
+test('a ready-made mix fills the portfolio lens with equal shares', async ({ page }) => {
+  await page.goto('/?event=e1');
+  const lens = page.locator('details.lens');
+  await lens.locator('summary').click();
+  await lens.getByRole('button', { name: 'G7, equal shares' }).click();
+  await expect(lens.locator('.row')).toHaveCount(7);
+  await expect(lens.locator('.share').first()).toHaveText('14%');
+  await expect(page).toHaveURL(/pf=US%3A10%2CCA%3A10/);
+});

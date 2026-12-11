@@ -17,13 +17,13 @@ Clicking a country zooms the map and shows company markers (approximate HQ).
 
 ## Design
 
-See aftershock-mock.dc.html (interactive mock; open it as the visual reference. It is a Claude Design canvas file, so treat it as a spec, not production code).
+The look was reworked on 2026-12-10 (the owner asked for a complete revamp). docs/DESIGN.md section 11 is the reference now; aftershock-mock.dc.html shows the earlier flat gray design and is kept only as history.
 
-- Flat design, gray base. Page #1E2024, panels #2A2C31, neutral tile #3A3D43, land #2E3136.
-- Text #F2F3F5, muted #A0A4AD.
-- Fell: red ramp #3A3D43 > #7F2A33 > #B3303C > #DE3A49 > #F5455A. Rose: blue ramp #3A3D43 > #24508F > #2A66DB > #2F74F0 > #4C8BFF. No orange.
-- Type: Inter (bold/800 for wordmark, names, numbers), JetBrains Mono (labels, numbers), Newsreader serif ONLY for event titles in the left panel and the big event headline.
-- Seismograph motif: trace lines, magnitude badges. Ripple animation from an event's epicenter is planned.
+- Deep ink base: background #06080C, inset boxes #0A0D13, panels #0E121A, neutral data step #2A3140.
+- Text #F4F6FA, muted #8A91A0.
+- Fell: red ramp #2A3140 > #74202E > #AD2A3A > #E23B4C > #FF5A6E. Rose: blue ramp #2A3140 > #1D3F80 > #2459CC > #3277F5 > #62A0FF. No orange.
+- Type: Geist (interface), Geist Mono (labels, numbers), Instrument Serif ONLY for event titles in the left panel and the big event headline (and the word "Earth" in the wordmark).
+- Seismograph motif: trace lines, magnitude dials. The world trace is also the replay control. The map ripple and pane shake were removed on 2026-12-01 at the owner's request; do not bring them back unasked.
 
 ## Key computations (the mock fakes these; build them for real)
 
